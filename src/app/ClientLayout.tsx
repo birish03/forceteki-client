@@ -16,6 +16,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     const path = usePathname();
     const pagesWithWebsocket = ['/GameBoard', '/lobby', '/quickGame'];
     const isPageWithWebsocket = pagesWithWebsocket.includes(path);
+    // development only: draws a board from a stored game state, with no socket (BoardPreview/page.tsx)
+    const isBoardPreview = path === '/BoardPreview';
 
     return (
         <>
@@ -25,6 +27,10 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                         {children}
                     </GameProvider>
                 </ClientProviders> 
+            ) : isBoardPreview ? (
+                <ClientProviders>
+                    {children}
+                </ClientProviders>
             ) : (
                 <ClientProviders>
                     <Navbar />

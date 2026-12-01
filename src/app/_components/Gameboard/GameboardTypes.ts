@@ -33,6 +33,14 @@ export interface IOpponentCardTrayProps {
 
 export interface IBoardProps {
     sidebarOpen: boolean;
+    // the opponent shown opposite the player; defaults to the only opponent (Twin Suns passes the one the player chose)
+    opponentId?: string;
+}
+
+export interface ITwinSunsOpponentPanelsProps {
+    opponentIds: string[];
+    focusedOpponentId: string;
+    onFocus: (opponentId: string) => void;
 }
 
 export interface IDeckDiscardProps {
@@ -51,6 +59,8 @@ export interface ICreditsProps {
 export interface IUnitsBoardProps {
     sidebarOpen: boolean;
     arena: string;
+    // the opponent whose units are shown opposite the player's; defaults to the only opponent
+    opponentId?: string;
 }
 
 export interface IPlayerHandProps {

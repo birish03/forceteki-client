@@ -18,13 +18,16 @@ import { SwuGameFormat } from '@/app/_constants/constants';
 
 const Board: React.FC<IBoardProps> = ({
     sidebarOpen,
+    opponentId: chosenOpponentId,
 }) => {
-    const { gameState, connectedPlayer, isSpectator } = useGame();
+    const { gameState, connectedPlayer, isSpectator, getOpponents } = useGame();
     const { isPortrait } = useScreenOrientation();
     const theme = useTheme();
     const playerIds = Object.keys(gameState.players);
 
-    const opponentId = playerIds.find((id) => id !== connectedPlayer) || '';
+    const opponentId = chosenOpponentId ?? (playerIds.find((id) => id !== connectedPlayer) || '');
+    // a spectator's state already names players by seat; with several opponents each is shown by that name
+    const isMultiplayer = playerIds.length > 2;
     const titleOpponent = gameState.players[opponentId].user.username;
     const titleCurrentPlayer = gameState.players[connectedPlayer].user.username;
 
@@ -362,7 +365,7 @@ const Board: React.FC<IBoardProps> = ({
                     <Box sx={styles.leftColumnBorderRight} />
                 </Box>
                 <Box sx={styles.unitsLayer}>
-                    <UnitsBoard sidebarOpen={sidebarOpen} arena="spaceArena" />
+                    <UnitsBoard sidebarOpen={sidebarOpen} arena="spaceArena" opponentId={opponentId} />
                 </Box>
             </Box>
             <Box sx={styles.middleColumnStyle}>
@@ -372,7 +375,7 @@ const Board: React.FC<IBoardProps> = ({
                     <Box sx={styles.leaderBaseContainer}>
                         <BoardLeaders
                             leaders={opponentLeaders}
-                            title={isSpectator ? 'Player2' : titleOpponent}
+                            title={isSpectator && !isMultiplayer ? 'Player2' : titleOpponent}
                             isCompact={isCompactLeaders}
                         />
                         <Box sx={styles.baseWrapper}>
@@ -406,7 +409,7 @@ const Board: React.FC<IBoardProps> = ({
                         </Box>
                         <BoardLeaders
                             leaders={playerLeaders}
-                            title={isSpectator ? 'Player1' : titleCurrentPlayer}
+                            title={isSpectator && !isMultiplayer ? 'Player1' : titleCurrentPlayer}
                             isCompact={isCompactLeaders}
                         />
                     </Box>
@@ -418,7 +421,11 @@ const Board: React.FC<IBoardProps> = ({
                     <Box sx={styles.rightColumnBorderCenter} />
                     <Box sx={styles.rightColumnBorderRight} />
                     {isFauxSuns ? (
-                        <ClaimCounterIndicators playerId={connectedPlayer} opponentId={opponentId} />
+                        <ClaimCounterIndicators
+                            playerId={connectedPlayer}
+                            opponentId={opponentId}
+                            otherOpponentIds={getOpponents(connectedPlayer).filter((id) => id !== opponentId)}
+                        />
                     ) : (
                         <Box sx={styles.initiativeWrapper}>
                             <Typography variant={'h4'}>Initiative</Typography>
@@ -427,7 +434,7 @@ const Board: React.FC<IBoardProps> = ({
                 </Box>
                 <Box sx={styles.unitsLayer}>
                     <UnitsBoard
-                        sidebarOpen={sidebarOpen} arena="groundArena"
+                        sidebarOpen={sidebarOpen} arena="groundArena" opponentId={opponentId}
                     />
                 </Box>
             </Box>

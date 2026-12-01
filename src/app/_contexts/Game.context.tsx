@@ -38,6 +38,9 @@ export interface IGameContextType {
     sendMessage: (message: string, args?: any[]) => void;
     sendGameMessage: (args: any[]) => void;
     getOpponent: (player: string) => string;
+
+    /** Every other player, in turn order starting with the one after `player` (with several opponents, clockwise from them) */
+    getOpponents: (player: string) => string[];
     connectedPlayer: string;
     sendLobbyMessage: (args: any[]) => void;
     resetStates: () => void;
@@ -585,6 +588,20 @@ export const GameStateProvider = ({
         return '';
     };
 
+    const getOpponents = (player: string): string[] => {
+        if (gameState) {
+            // the server sends the seat order with more than two players; a 1v1 state has just the two
+            const seats: string[] = gameState.seatOrder ?? Object.keys(gameState.players);
+            const index = seats.indexOf(player);
+            const inTurnOrder = index < 0 ? seats : [...seats.slice(index + 1), ...seats.slice(0, index)];
+            return inTurnOrder.filter((id) => id !== player);
+        }
+        if (lobbyState) {
+            return lobbyState.users.filter((p: any) => p.id !== player).map((p: any) => p.id);
+        }
+        return [];
+    };
+
     const isAnonymousPlayer = (player: string): boolean => {
         if (lobbyState) {
             return lobbyState.users.find((p: any) => p.id === player)?.authenticated === false;
@@ -622,6 +639,7 @@ export const GameStateProvider = ({
                 sendGameMessage,
                 connectedPlayer,
                 getOpponent,
+                getOpponents,
                 getConnectedPlayerPrompt,
                 updateDistributionPrompt,
                 distributionPromptData,

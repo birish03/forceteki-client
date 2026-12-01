@@ -9,7 +9,8 @@ import { useGame } from '@/app/_contexts/Game.context';
 import BreakpointOverlay from './BreakpointOverlay';
 
 const UnitsBoard: React.FC<IUnitsBoardProps> = ({
-    arena
+    arena,
+    opponentId,
 }) => {
     const { isPortrait } = useScreenOrientation();
     // ------------------------CONTEXT------------------------//
@@ -78,15 +79,16 @@ const UnitsBoard: React.FC<IUnitsBoardProps> = ({
     };
 
     const { gameState, connectedPlayer, getOpponent } = useGame();
+    // with several opponents the board shows the one the player has chosen to look at
+    const shownOpponentId = opponentId ?? getOpponent(connectedPlayer);
 
     const rawPlayerUnits = gameState?.players[connectedPlayer].cardPiles[arena];
-    const rawOpponentUnits = gameState?.players[getOpponent(connectedPlayer)].cardPiles[arena];
+    const rawOpponentUnits = gameState?.players[shownOpponentId].cardPiles[arena];
 
-    const playerCapturedCards = gameState?.players[connectedPlayer].cardPiles['capturedZone'];
-    const opponentCapturedCards = gameState?.players[getOpponent(connectedPlayer)].cardPiles['capturedZone'];
-
-    const allCardsInArena = [...rawPlayerUnits, ...rawOpponentUnits];
-    const allCapturedCards = [...playerCapturedCards, ...opponentCapturedCards];
+    // an upgrade or a captured card can belong to a player whose units are not shown (Twin Suns), so look through everyone's
+    const allPlayers = Object.values(gameState?.players ?? {}) as { cardPiles: Record<string, ICardData[]> }[];
+    const allCardsInArena: ICardData[] = allPlayers.flatMap((player) => player.cardPiles[arena] ?? []);
+    const allCapturedCards: ICardData[] = allPlayers.flatMap((player) => player.cardPiles['capturedZone'] ?? []);
 
     const upgradeMapping = findUpgrades(allCardsInArena);
 
