@@ -2,12 +2,8 @@ import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { useGame } from '@/app/_contexts/Game.context';
 
-/**
- * Which side of the board a counter sits on: with the connected player, with the opponent shown, or unclaimed in between.
- * With several opponents (Twin Suns) a counter can be held by an opponent who is not shown ('other'): the board leaves it
- * out, and that opponent's panel shows it.
- */
-type CounterSide = 'player' | 'opponent' | 'other' | 'unclaimed';
+/** Which side of the board a counter sits on: with the connected player, with the opponent, or unclaimed in between */
+type CounterSide = 'player' | 'opponent' | 'unclaimed';
 
 interface IClaimCounter {
     label: string;
@@ -18,8 +14,6 @@ interface IClaimCounter {
 interface IClaimCounterIndicatorsProps {
     playerId: string;
     opponentId: string;
-    // Twin Suns: the opponents not shown on the board
-    otherOpponentIds?: string[];
 }
 
 // height of one indicator plus the gap to the next one, used to stack indicators that share a side
@@ -32,18 +26,14 @@ const UNCLAIMED_RIGHT_PORTRAIT = '34px';
 const sideColor: Record<CounterSide, string> = {
     player: 'var(--initiative-blue)',
     opponent: 'var(--initiative-red)',
-    other: 'var(--initiative-red)',
     unclaimed: 'rgba(255, 255, 255, 0.7)',
 };
 
-const getClaimedSide = (playerClaimed: boolean, opponentClaimed: boolean, otherClaimed = false): CounterSide => {
+const getClaimedSide = (playerClaimed: boolean, opponentClaimed: boolean): CounterSide => {
     if (playerClaimed) {
         return 'player';
     }
-    if (opponentClaimed) {
-        return 'opponent';
-    }
-    return otherClaimed ? 'other' : 'unclaimed';
+    return opponentClaimed ? 'opponent' : 'unclaimed';
 };
 
 /**
@@ -51,26 +41,19 @@ const getClaimedSide = (playerClaimed: boolean, opponentClaimed: boolean, otherC
  * side of the player who holds it and filled in if it was claimed this round. Plan and Blast reset every round, so
  * when unclaimed they wait in the middle; Initiative always stays with whoever claimed it last.
  */
-const ClaimCounterIndicators: React.FC<IClaimCounterIndicatorsProps> = ({ playerId, opponentId, otherOpponentIds = [] }) => {
+const ClaimCounterIndicators: React.FC<IClaimCounterIndicatorsProps> = ({ playerId, opponentId }) => {
     const { gameState } = useGame();
     const player = gameState.players[playerId];
     const opponent = gameState.players[opponentId];
-    const otherOpponents = otherOpponentIds.map((id) => gameState.players[id]).filter((other) => !!other);
-    const isMultiplayer = otherOpponents.length > 0;
 
-    const planSide = getClaimedSide(!!player?.hasClaimedPlan, !!opponent?.hasClaimedPlan, otherOpponents.some((other) => other.hasClaimedPlan));
-    const blastSide = getClaimedSide(!!player?.hasClaimedBlast, !!opponent?.hasClaimedBlast, otherOpponents.some((other) => other.hasClaimedBlast));
-    // 1v1, the initiative is always with one of the two players. With several, it goes back to the middle when its holder
-    // is eliminated (CR 11.3.4)
-    const initiativeSide = isMultiplayer
-        ? getClaimedSide(!!player?.hasInitiative, !!opponent?.hasInitiative, otherOpponents.some((other) => other.hasInitiative))
-        : (player?.hasInitiative ? 'player' : 'opponent');
+    const planSide = getClaimedSide(!!player?.hasClaimedPlan, !!opponent?.hasClaimedPlan);
+    const blastSide = getClaimedSide(!!player?.hasClaimedBlast, !!opponent?.hasClaimedBlast);
 
-    const counters: IClaimCounter[] = ([
-        { label: 'Initiative', side: initiativeSide, claimedThisRound: !!gameState.initiativeClaimed && initiativeSide !== 'unclaimed' },
+    const counters: IClaimCounter[] = [
+        { label: 'Initiative', side: player?.hasInitiative ? 'player' : 'opponent', claimedThisRound: !!gameState.initiativeClaimed },
         { label: 'Plan', side: planSide, claimedThisRound: planSide !== 'unclaimed' },
         { label: 'Blast', side: blastSide, claimedThisRound: blastSide !== 'unclaimed' },
-    ] as IClaimCounter[]).filter((counter) => counter.side !== 'other');
+    ];
 
     const unclaimedCount = counters.filter((counter) => counter.side === 'unclaimed').length;
 

@@ -445,6 +445,7 @@ const LeaderBaseCard: React.FC<ILeaderBaseCardProps> = ({
         <Box
             sx={{ position: 'relative', width: '100%', display: 'flex', flexDirection: isConnectedPlayer ? 'column' : 'column-reverse' }}
             data-leader-uuid={isLeader ? card.uuid : undefined}
+            data-base-uuid={cardStyle === LeaderBaseCardStyle.Base ? card.uuid : undefined}
         >
             <Box sx={{
                 position: 'relative',

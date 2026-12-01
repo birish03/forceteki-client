@@ -1,0 +1,128 @@
+import React from 'react';
+import { Box } from '@mui/material';
+import { useGame } from '@/app/_contexts/Game.context';
+import LeaderBaseCard from '@/app/_components/_sharedcomponents/Cards/LeaderBaseCard';
+import { ICardData, LeaderBaseCardStyle } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
+import OngoingEffectsPanel from '@/app/_components/Gameboard/_subcomponents/PlayerTray/OngoingEffectsPanel';
+import { cardsCapturedBy } from '@/app/_components/Gameboard/_subcomponents/arenaUnits';
+import SeatArena from './SeatArena';
+import SeatStrip from './SeatStrip';
+import { isLeftSeat, isTopSeat, SeatPosition } from './twinSunsSeats';
+
+interface ITwinSunsSeatProps {
+    playerId: string;
+    position: SeatPosition;
+}
+
+/**
+ * One player's quarter of the Twin Suns table. It faces the middle: the player's leaders and base sit beside the middle of
+ * the table (the bases on the inner side, so the four bases are together in the centre), their space and ground arenas
+ * further out, and their strip (name, counters, card counts) on the outer edge.
+ */
+const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
+    const { gameState, connectedPlayer } = useGame();
+    const player = gameState.players[playerId];
+    const isTop = isTopSeat(position);
+    const isLeft = isLeftSeat(position);
+    const isConnectedPlayer = playerId === connectedPlayer;
+    const sideColor = isConnectedPlayer ? 'var(--initiative-blue)' : 'var(--initiative-red)';
+    const isTheirTurn = !player.isEliminated && player.isActionPhaseActivePlayer === true;
+
+    const leaders: ICardData[] = player.leaders ?? [];
+    const base: ICardData | undefined = player.base;
+    const baseCapturedCards = cardsCapturedBy(gameState, base?.uuid);
+
+    // ----------------Styles----------------//
+    const styles = {
+        seat: {
+            position: 'relative',
+            minWidth: 0,
+            minHeight: 0,
+            height: '100%',
+            display: 'flex',
+            flexDirection: isTop ? 'column' : 'column-reverse',
+            gap: '0.35rem',
+            padding: '0.35rem',
+            boxSizing: 'border-box',
+            borderRadius: '12px',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            background: 'rgba(0, 0, 0, 0.2)',
+            boxShadow: isTheirTurn ? `0 0 0 2px ${sideColor}, 0 0 18px ${sideColor}` : 'none',
+            transition: 'box-shadow .5s',
+            filter: player.isEliminated ? 'grayscale(1) brightness(0.55)' : 'none',
+        },
+        arenas: {
+            flex: '1 1 0',
+            minHeight: 0,
+            display: 'flex',
+            gap: '0.35rem',
+        },
+        command: {
+            flex: '0 0 34%',
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: isLeft ? 'row' : 'row-reverse',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '0.5rem',
+        },
+        leaders: {
+            height: '100%',
+            display: 'flex',
+            flexDirection: isLeft ? 'row' : 'row-reverse',
+            gap: '0.4rem',
+            minWidth: 0,
+        },
+        // a leader or base card, as large as the row is tall
+        landscapeCard: {
+            height: '100%',
+            aspectRatio: '1.39',
+            minWidth: 0,
+            display: 'flex',
+            alignItems: 'center',
+        },
+    };
+
+    return (
+        <Box sx={styles.seat} role="region" aria-label={`${player.user?.username ?? player.name}'s seat`} data-testid={`twin-suns-seat-${playerId}`} data-seat-position={position}>
+            <SeatStrip playerId={playerId} />
+            <Box sx={styles.arenas}>
+                <SeatArena playerId={playerId} arena="spaceArena" alignToBottom={isTop} />
+                <SeatArena playerId={playerId} arena="groundArena" alignToBottom={isTop} />
+            </Box>
+            <Box sx={styles.command}>
+                <Box sx={styles.leaders}>
+                    {leaders.map((leader) => (
+                        <Box key={leader.uuid} sx={styles.landscapeCard}>
+                            <Box sx={{ width: '100%' }}>
+                                <LeaderBaseCard card={leader} cardStyle={LeaderBaseCardStyle.Leader} isLeader={true} />
+                            </Box>
+                        </Box>
+                    ))}
+                </Box>
+                {base && (
+                    <Box sx={styles.landscapeCard}>
+                        <Box sx={{ width: '100%' }}>
+                            <LeaderBaseCard
+                                cardStyle={LeaderBaseCardStyle.Base}
+                                card={base}
+                                capturedCards={baseCapturedCards}
+                                upgrades={base.upgrades || []}
+                            />
+                        </Box>
+                    </Box>
+                )}
+            </Box>
+            <OngoingEffectsPanel
+                trayPlayer={playerId}
+                hideWhenEmpty={true}
+                placement={{
+                    ...(isTop ? { top: '2.6rem' } : { bottom: '2.6rem' }),
+                    ...(isLeft ? { left: '0.5rem' } : { left: 'auto', right: '0.5rem' }),
+                }}
+            />
+        </Box>
+    );
+};
+
+export default TwinSunsSeat;

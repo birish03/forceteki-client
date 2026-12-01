@@ -2,10 +2,9 @@ import React, { useRef, useLayoutEffect, useState } from 'react';
 import { Box, Typography, Popover, PopoverOrigin } from '@mui/material';
 import { IDeckDiscardProps } from '@/app/_components/Gameboard/GameboardTypes';
 import { useGame } from '@/app/_contexts/Game.context';
-import { usePopup } from '@/app/_contexts/Popup.context';
 import { s3CardImageURL } from '@/app/_utils/s3Utils';
 import { useCardImageLocale } from '@/app/_contexts/CardImageLocale.context';
-import { PopupSource } from '@/app/_components/_sharedcomponents/Popup/Popup.types';
+import { useDiscardPilePopup } from '@/app/_hooks/useDiscardPilePopup';
 import { debugBorder } from '@/app/_utils/debug';
 import useScreenOrientation from '@/app/_utils/useScreenOrientation';
 import { useDiscardPileHighlightSx } from '@/app/_contexts/OngoingEffectHighlight.context';
@@ -13,7 +12,6 @@ import { useDiscardPileHighlightSx } from '@/app/_contexts/OngoingEffectHighligh
 
 const DeckDiscard: React.FC<IDeckDiscardProps> = ({ trayPlayer, cardback }) => {
     const { gameState, connectedPlayer } = useGame();
-    const { togglePopup, popups } = usePopup();
     const { isPortrait } = useScreenOrientation();
     const locale = useCardImageLocale();
     // Refs for individual card containers
@@ -77,26 +75,7 @@ const DeckDiscard: React.FC<IDeckDiscardProps> = ({ trayPlayer, cardback }) => {
     const topDeckCardUrl = topDeckCard && typeof topDeckCard === 'object' ? `url(${s3CardImageURL(topDeckCard, locale)})` : 'none';
     const canSeeTopCard = topDeckCard && topDeckCardUrl !== 'none';
 
-    const handleDiscardToggle = () => {
-        const playerName = connectedPlayer != trayPlayer ? 'Your Opponent\'s' : 'Your';
-        const existingPopup = popups.find(popup => popup.uuid === `${trayPlayer}-discard`);
-
-        if (existingPopup && existingPopup.source === PopupSource.PromptState) {
-            // TODO: allow game propt to be toggled
-            // const { type, ...restData } = existingPopup
-            // togglePopup(type, {
-            //     ...restData
-            // });
-        } else {
-            togglePopup('pile', {
-                uuid: `${trayPlayer}-discard`,
-                title: `${playerName} discard`,
-                cards: gameState?.players[trayPlayer]?.cardPiles['discard'],
-                source: PopupSource.User,
-                buttons: null
-            })
-        }
-    }
+    const handleDiscardToggle = useDiscardPilePopup(trayPlayer);
 
     const [anchorElement, setAnchorElement] = React.useState<HTMLElement | null>(null);
     const [deckAnchorElement, setDeckAnchorElement] = React.useState<HTMLElement | null>(null);

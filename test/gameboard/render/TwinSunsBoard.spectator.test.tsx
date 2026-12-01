@@ -1,14 +1,15 @@
 import React from 'react';
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import TwinSunsBoard from '@/app/_components/Gameboard/TwinSunsBoard/TwinSunsBoard';
 import { loadRenderCapture, renderGameState } from '../../helpers/gameState';
 
-describe('The Twin Suns board, seen by a spectator', () => {
-    it('names every player by seat', () => {
-        renderGameState(<TwinSunsBoard sidebarOpen={false} />, loadRenderCapture('twinSunsBoard', 'spectator'), 'spectator');
+describe('The Twin Suns table, seen by a spectator', () => {
+    it('names every player by seat, watching from seat 1', () => {
+        renderGameState(<TwinSunsBoard />, loadRenderCapture('twinSunsBoard', 'spectator'), 'spectator');
 
-        const panels = within(screen.getByTestId('twin-suns-opponent-panels')).getAllByRole('group');
-        expect(panels.map((panel) => panel.getAttribute('aria-label'))).toEqual(['Opponent Player 2', 'Opponent Player 3', 'Opponent Player 4']);
+        const seats = screen.getAllByRole('region').map((seat) => seat.getAttribute('aria-label'));
+        expect(seats).toEqual(['Player 1\'s seat', 'Player 2\'s seat', 'Player 3\'s seat', 'Player 4\'s seat']);
+        expect(screen.getByTestId('twin-suns-seat-player-1').dataset.seatPosition).toBe('bottomLeft');
     });
 });

@@ -200,7 +200,9 @@ const GameBoard = () => {
                     />
                 )} */}
                 {isMultiplayer ? (
-                    <TwinSunsBoard sidebarOpen={sidebarOpen} />
+                    <Box sx={{ height: '80dvh', position: 'relative', zIndex: 2 }}>
+                        <TwinSunsBoard />
+                    </Box>
                 ) : (
                     <>
                         <Box sx={{ height: '15dvh' }}>
@@ -213,7 +215,7 @@ const GameBoard = () => {
                         </Box>
                     </>
                 )}
-                <Box sx={{ height: '18dvh' }}>
+                <Box sx={{ height: isMultiplayer ? '20dvh' : '18dvh' }}>
                     <PlayerCardTray
                         trayPlayer={connectedPlayer}
                     />
