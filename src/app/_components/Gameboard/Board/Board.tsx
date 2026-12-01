@@ -40,7 +40,8 @@ const Board: React.FC<IBoardProps> = ({
 
     const hasInitiative = gameState.players[connectedPlayer].hasInitiative;
     const initiativeClaimed = gameState.initiativeClaimed;
-    const isFauxSuns = gameState.format === SwuGameFormat.FauxSuns;
+    // the Initiative, Plan and Blast counters are used by Twin Suns and its 1v1 variant, Faux Suns
+    const isFauxSuns = gameState.format === SwuGameFormat.FauxSuns || gameState.format === SwuGameFormat.TwinSuns;
 
     const playerCapturedCards = gameState?.players[connectedPlayer].cardPiles['capturedZone'];
     const opponentCapturedCards = gameState?.players[opponentId].cardPiles['capturedZone'];

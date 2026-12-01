@@ -12,7 +12,12 @@ export enum SwuGameFormat {
     Limited = 'limited',
     Open = 'open',
     FauxSuns = 'fauxSuns',
+    TwinSuns = 'twinSuns',
 }
+
+/** How many players a format seats: Twin Suns seats 3-4 (it starts with at least 3), every other format 2 */
+export const getFormatPlayerCount = (format: SwuGameFormat | undefined): { min: number; max: number } =>
+    (format === SwuGameFormat.TwinSuns ? { min: 3, max: 4 } : { min: 2, max: 2 });
 
 export enum CardPool {
     Current = 'current',
@@ -103,6 +108,8 @@ export const LobbyFormatConfigs: IFormatModeConfig[] = [
     { format: SwuGameFormat.Eternal, cardPools: [CardPool.Current], gamesToWinModes: [GamesToWinMode.BestOfOne, GamesToWinMode.BestOfThree] },
     { format: SwuGameFormat.Open, cardPools: [CardPool.Unlimited], gamesToWinModes: [GamesToWinMode.BestOfOne, GamesToWinMode.BestOfThree] },
     { format: SwuGameFormat.Limited, cardPools: [CardPool.Current, CardPool.Unlimited], gamesToWinModes: [GamesToWinMode.BestOfOne, GamesToWinMode.BestOfThree] },
+    // Twin Suns for 3-4 players: a single game (lobbies only, there is no matchmaking queue)
+    { format: SwuGameFormat.TwinSuns, cardPools: [CardPool.Unlimited], gamesToWinModes: [GamesToWinMode.BestOfOne] },
     ...(process.env.NODE_ENV === 'development'
         ? [{ format: SwuGameFormat.FauxSuns, cardPools: [CardPool.Unlimited], gamesToWinModes: [GamesToWinMode.BestOfOne, GamesToWinMode.BestOfThree] }]
         : []),
@@ -139,6 +146,7 @@ export const FormatLabels: Record<SwuGameFormat, string> = {
     [SwuGameFormat.Eternal]: 'Eternal',
     [SwuGameFormat.Limited]: 'Limited',
     [SwuGameFormat.FauxSuns]: 'Faux Suns',
+    [SwuGameFormat.TwinSuns]: 'Twin Suns',
 };
 
 export const FormatTagLabels: Record<SwuGameFormat, string> = {
@@ -147,6 +155,7 @@ export const FormatTagLabels: Record<SwuGameFormat, string> = {
     [SwuGameFormat.Eternal]: 'Eternal',
     [SwuGameFormat.Limited]: 'Limited',
     [SwuGameFormat.FauxSuns]: 'Faux Suns',
+    [SwuGameFormat.TwinSuns]: 'Twin Suns',
 };
 
 export const SupportedDeckSources: readonly string[] = supportedDeckHosts;

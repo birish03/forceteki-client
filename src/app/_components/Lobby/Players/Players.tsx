@@ -8,6 +8,7 @@ import { useGame } from '@/app/_contexts/Game.context';
 import { ICardData, LeaderBaseCardStyle } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
 import { useSoundHandler } from '@/app/_hooks/useSoundHandler';
 import { useUser } from '@/app/_contexts/User.context';
+import { getFormatPlayerCount } from '@/app/_constants/constants';
 
 const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
     // ------------------------STYLES------------------------//
@@ -38,21 +39,12 @@ const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
     const playerSecondLeader = connectedUser?.deck?.secondLeader;
     const playerBase = connectedUser?.deck?.base;
 
-    // set opponent
-    const titleOpponent = opponentUser ? opponentUser.username : null;
-    const opponentLeader = opponentUser ? opponentUser.deck?.leader : null;
-    const opponentSecondLeader = opponentUser?.deck?.secondLeader;
-    const opponentBase = opponentUser ? opponentUser.deck?.base : null;
 
     // check unimplemeneted list for players cards
     const notImplementedList = connectedUser?.unimplementedCards ?? [];
     const isCardNotImplemented = (cardId: number | undefined) =>
         notImplementedList.some((item:ICardData) => item.id === cardId);
 
-    // check unimplemeneted list for opponents cards
-    const opponentNotImplementedList = opponentUser?.unimplementedCards ?? [];
-    const isOpponentCardNotImplemented = (cardId: number | undefined) =>
-        opponentNotImplementedList.some((item:ICardData) => item.id === cardId);
 
     const cardStyle = {
         borderRadius: '1.1em',
@@ -132,6 +124,57 @@ const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
         color: 'white',
         opacity: '15%',
     }
+    // one row per opponent seat: 1 in a two-player format, up to 3 in Twin Suns; empty seats show a placeholder
+    const otherUsers = lobbyState ? lobbyState.users.filter((u: ILobbyUserProps) => u.id !== connectedPlayer) : [];
+    const opponentSeatCount = Math.max(getFormatPlayerCount(lobbyState?.gameFormat).max - 1, otherUsers.length, 1);
+    const opponentSlots: (typeof otherUsers[number] | null)[] = Array.from({ length: opponentSeatCount }, (_, index) => otherUsers[index] ?? null);
+    const emptySeatTitle = opponentSeatCount > 1 ? 'Waiting for player...' : 'Opponent';
+
+    const renderOpponentRow = (slotUser: typeof otherUsers[number] | null, index: number) => {
+        const leader = slotUser?.deck?.leader ?? null;
+        const secondLeader = slotUser?.deck?.secondLeader;
+        const base = slotUser?.deck?.base ?? null;
+        const slotNotImplementedList = slotUser?.unimplementedCards ?? [];
+        const isSlotCardNotImplemented = (cardId: number | undefined) =>
+            slotNotImplementedList.some((item: ICardData) => item.id === cardId);
+        const slotTitle = slotUser ? slotUser.username : null;
+
+        return (
+            <Grid sx={rowStyle} key={slotUser?.id ?? `empty-seat-${index}`}>
+                <Box sx={lobbyLeaderBaseContainer}>
+                    <Typography
+                        variant="subtitle1"
+                        sx={{
+                            ...(slotUser ? titleTypographyStyle : titleTypographyStyleOpponent),
+                            ...(slotUser?.ready && { color: 'green' }),
+                        }}
+                    >
+                        {slotUser ? slotUser.username : emptySeatTitle}
+                    </Typography>
+                    <Box sx={[leadersStyle, !!secondLeader && overlappingLeadersStyle]}>
+                        <LeaderBaseCard
+                            title={slotTitle}
+                            card={leader ? { ...leader, unimplemented: isSlotCardNotImplemented(leader?.id) } : leader}
+                            disabled={true}
+                            cardStyle={LeaderBaseCardStyle.PlainLeader}
+                            isLeader={true}
+                        />
+                        {secondLeader && (
+                            <LeaderBaseCard
+                                title={slotTitle}
+                                card={{ ...secondLeader, unimplemented: isSlotCardNotImplemented(secondLeader.id) }}
+                                disabled={true}
+                                cardStyle={LeaderBaseCardStyle.PlainLeader}
+                                isLeader={true}
+                            />
+                        )}
+                    </Box>
+                    <LeaderBaseCard card={base ? { ...base, unimplemented: isSlotCardNotImplemented(base?.id) } : base} disabled={true}></LeaderBaseCard>
+                </Box>
+            </Grid>
+        );
+    };
+
     return (
         <Card sx={cardStyle}>
             <Box sx={{ width: '100%' }}>
@@ -169,38 +212,7 @@ const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
                             <LeaderBaseCard card={playerBase ? { ...playerBase, unimplemented: isCardNotImplemented(playerBase?.id) } : playerBase} disabled={true}></LeaderBaseCard>
                         </Box>
                     </Grid>
-                    <Grid sx={rowStyle}>
-                        <Box sx={lobbyLeaderBaseContainer}>
-                            <Typography
-                                variant="subtitle1"
-                                sx={{
-                                    ...(opponentUser ? titleTypographyStyle : titleTypographyStyleOpponent),
-                                    ...(opponentUser?.ready && { color: 'green' }),
-                                }}
-                            >
-                                {opponentUser ? opponentUser.username : 'Opponent'}
-                            </Typography>
-                            <Box sx={[leadersStyle, !!opponentSecondLeader && overlappingLeadersStyle]}>
-                                <LeaderBaseCard
-                                    title={titleOpponent}
-                                    card={opponentLeader ? { ...opponentLeader, unimplemented: isOpponentCardNotImplemented(opponentLeader?.id) } : opponentLeader}
-                                    disabled={true}
-                                    cardStyle={LeaderBaseCardStyle.PlainLeader}
-                                    isLeader={true}
-                                />
-                                {opponentSecondLeader && (
-                                    <LeaderBaseCard
-                                        title={titleOpponent}
-                                        card={{ ...opponentSecondLeader, unimplemented: isOpponentCardNotImplemented(opponentSecondLeader.id) }}
-                                        disabled={true}
-                                        cardStyle={LeaderBaseCardStyle.PlainLeader}
-                                        isLeader={true}
-                                    />
-                                )}
-                            </Box>
-                            <LeaderBaseCard card={opponentBase ? { ...opponentBase, unimplemented: isOpponentCardNotImplemented(opponentBase?.id) } : opponentBase} disabled={true}></LeaderBaseCard>
-                        </Box>
-                    </Grid>
+                    {opponentSlots.map((slotUser, index) => renderOpponentRow(slotUser, index))}
                 </Grid>
             </Box>
         </Card>

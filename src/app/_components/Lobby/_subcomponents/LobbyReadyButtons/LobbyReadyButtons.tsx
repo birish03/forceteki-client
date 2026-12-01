@@ -3,7 +3,7 @@ import { Box, Button, CardActions, Typography } from '@mui/material';
 import { FiCheckCircle, FiCircle } from 'react-icons/fi';
 import { useGame } from '@/app/_contexts/Game.context';
 import { ILobbyUserProps } from '@/app/_components/Lobby/LobbyTypes';
-import { GamesToWinMode } from '@/app/_constants/constants';
+import { GamesToWinMode, getFormatPlayerCount } from '@/app/_constants/constants';
 
 interface ILobbyReadyButtonsProps {
     readyStatus: boolean;
@@ -60,9 +60,10 @@ function LobbyReadyButtons({ readyStatus, isOwner, blockError = false, hasDeck =
     const { sendLobbyMessage, lobbyState, connectedPlayer } = useGame();
     const [confirmConcede, setConfirmConcede] = useState<boolean>(false);
 
-    const opponentUser = lobbyState?.users.find((u: ILobbyUserProps) => u.id !== connectedPlayer);
-    const opponentReady = opponentUser?.ready || false;
-    const bothReady = readyStatus && opponentReady;
+    // every other player must be ready, and there must be enough players for the format (3 or more for Twin Suns)
+    const otherUsers: ILobbyUserProps[] = lobbyState?.users.filter((u: ILobbyUserProps) => u.id !== connectedPlayer) ?? [];
+    const enoughPlayers = (lobbyState?.users.length ?? 0) >= getFormatPlayerCount(lobbyState?.gameFormat).min;
+    const bothReady = readyStatus && enoughPlayers && otherUsers.length > 0 && otherUsers.every((u) => u.ready);
 
     // Bo3 detection: check if we're in a Bo3 game after the first game
     const winHistory = lobbyState?.winHistory;
@@ -120,7 +121,7 @@ function LobbyReadyButtons({ readyStatus, isOwner, blockError = false, hasDeck =
                     </Typography>
                     {readyStatus && (
                         <Typography component="span" sx={{ margin: 0, fontSize: '1rem', fontWeight: 400, lineHeight: 1 }}>
-                            · {opponentReady ? 'Both players ready' : 'Waiting for opponent'}
+                            · {bothReady ? (otherUsers.length > 1 ? 'All players ready' : 'Both players ready') : (enoughPlayers ? 'Waiting for opponent' : 'Waiting for more players')}
                         </Typography>
                     )}
                 </Box>
@@ -129,7 +130,7 @@ function LobbyReadyButtons({ readyStatus, isOwner, blockError = false, hasDeck =
     );
 
     // If no opponent yet, don't show buttons
-    if (!opponentUser) {
+    if (otherUsers.length === 0) {
         return null;
     }
 
@@ -155,7 +156,7 @@ function LobbyReadyButtons({ readyStatus, isOwner, blockError = false, hasDeck =
             <>
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <Typography variant="h6">
-                        Both players are ready.
+                        {otherUsers.length > 1 ? 'All players are ready.' : 'Both players are ready.'}
                     </Typography>
                 </Box>
                 <CardActions
