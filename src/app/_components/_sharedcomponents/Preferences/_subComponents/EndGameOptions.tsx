@@ -10,7 +10,7 @@ import { useGame } from '@/app/_contexts/Game.context';
 import { useUser } from '@/app/_contexts/User.context';
 import { useEffect, useState } from 'react';
 import { StatsSource } from '@/app/_components/_sharedcomponents/Preferences/Preferences.types';
-import { Bo3SetEndedReason, GamesToWinMode, IBo3SetEndResult, MatchmakingType, RematchMode } from '@/app/_constants/constants';
+import { Bo3SetEndedReason, GamesToWinMode, IBo3SetEndResult, MatchmakingType, RematchMode, SwuGameFormat } from '@/app/_constants/constants';
 import { useServerSettings } from '@/app/_contexts/ServerSettings.context';
 
 interface IProps {
@@ -474,8 +474,8 @@ function EndGameOptions({ handleOpenBugReport, handleOpenPersonReport, gameType 
                             </Typography>
                         </Box>
 
-                        {/* Convert to Best of 3 */}
-                        <Box sx={styles.contentContainer}>
+                        {/* Convert to Best of 3 (not Twin Suns, which is always a single game) */}
+                        {gameState?.format !== SwuGameFormat.TwinSuns && <Box sx={styles.contentContainer}>
                             <PreferenceButton
                                 variant={'standard'}
                                 text={convertToBo3ButtonText}
@@ -489,7 +489,7 @@ function EndGameOptions({ handleOpenBugReport, handleOpenPersonReport, gameType 
                                         : 'Confirm you wish to convert this match to a best of 3.'
                                     : 'Convert this match to a best of 3, counting this game as game 1.'}
                             </Typography>
-                        </Box>
+                        </Box>}
 
                         {/* Report Bug */}
                         <Box sx={styles.contentContainer}>

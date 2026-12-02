@@ -17,9 +17,15 @@ import RichText from '@/app/_components/_sharedcomponents/RichText/RichText';
 
 interface IOngoingEffectsPanelProps {
     trayPlayer: string;
+
+    /** Where the panel sits in its container, in place of the 1v1 board's spot (Twin Suns puts one in each seat) */
+    placement?: { top?: string; bottom?: string; left?: string; right?: string };
+
+    /** Draws nothing rather than "No active effects" */
+    hideWhenEmpty?: boolean;
 }
 
-const OngoingEffectsPanel: React.FC<IOngoingEffectsPanelProps> = ({ trayPlayer }) => {
+const OngoingEffectsPanel: React.FC<IOngoingEffectsPanelProps> = ({ trayPlayer, placement, hideWhenEmpty = false }) => {
     const { connectedPlayer, ongoingEffects } = useGame();
     const { setHighlightedEffects } = useOngoingEffectHighlight();
 
@@ -133,7 +139,7 @@ const OngoingEffectsPanel: React.FC<IOngoingEffectsPanelProps> = ({ trayPlayer }
             maxHeight: '42%',
             maskImage: fadeMask,
             WebkitMaskImage: fadeMask,
-            ...(isConnectedPlayerPanel ? { top: '51%' } : { bottom: '51%' }),
+            ...(placement ?? (isConnectedPlayerPanel ? { top: '51%' } : { bottom: '51%' })),
             flexDirection: 'column',
             alignItems: 'center',
             gap: 'clamp(3px, 0.6vmin, 6px)',
@@ -261,6 +267,9 @@ const OngoingEffectsPanel: React.FC<IOngoingEffectsPanelProps> = ({ trayPlayer }
     };
 
     if (effectGroups.length === 0) {
+        if (hideWhenEmpty) {
+            return null;
+        }
         return (
             <Box ref={panelRef} sx={styles.panel}>
                 <Typography sx={styles.emptyLabel}>No active effects</Typography>

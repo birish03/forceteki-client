@@ -25,6 +25,8 @@ export interface IChatDrawerProps {
 
 export interface IPlayerCardTrayProps {
     trayPlayer: string;
+    // the hand is drawn small, and a hovered card grows by this much over the board (the Twin Suns table)
+    handHoverScale?: number;
 }
 
 export interface IOpponentCardTrayProps {
@@ -61,4 +63,6 @@ export interface IPlayerHandProps {
     scrollbarEnabled?: boolean;
     cardback?: string;
     showCardCount?: boolean;
+    // a hovered card grows by this much, out over whatever is above the hand (needs scrollbarEnabled false)
+    hoverScale?: number;
 }

@@ -1,0 +1,87 @@
+import React from 'react';
+import { Box } from '@mui/material';
+import GameCard from '@/app/_components/_sharedcomponents/Cards/GameCard';
+import { CardStyle, ICardData } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
+import { useGame } from '@/app/_contexts/Game.context';
+import { unitsInArena } from '@/app/_components/Gameboard/_subcomponents/arenaUnits';
+import { useElementSize } from '@/app/_hooks/useElementSize';
+import { unitCardScale } from './twinSunsSeats';
+
+interface ISeatArenaProps {
+    playerId: string;
+    arena: 'spaceArena' | 'groundArena';
+    // the units sit on the side of the arena nearest the middle of the table
+    alignToBottom: boolean;
+}
+
+// a unit with upgrades is taller than it is wide; this leaves room for a strip or two below each unit
+const UNIT_HEIGHT_RATIO = 1.25;
+// the largest a unit is drawn, in px, when its arena has room to spare
+const MAX_UNIT_WIDTH = 96;
+const GAP = 6;
+
+/** The width of each of `count` units in a `width` x `height` box: the largest the best number of columns allows */
+export const unitWidthFor = (count: number, width: number, height: number): number => {
+    let best = 0;
+    for (let columns = 1; columns <= Math.max(1, count); columns++) {
+        const rows = Math.ceil(Math.max(1, count) / columns);
+        const fit = Math.min((width - (columns - 1) * GAP) / columns, ((height - (rows - 1) * GAP) / rows) / UNIT_HEIGHT_RATIO);
+        best = Math.max(best, fit);
+    }
+    return Math.max(0, Math.min(MAX_UNIT_WIDTH, Math.floor(best)));
+};
+
+/**
+ * One player's units in one arena at the Twin Suns table. The units shrink as the arena fills so they all stay in view:
+ * the arena is measured, and the units are laid out in whichever number of columns lets them be largest.
+ */
+const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }) => {
+    const { gameState } = useGame();
+    const units = unitsInArena(gameState, playerId, arena);
+    const { ref, width, height } = useElementSize<HTMLDivElement>();
+    // before the arena is measured (and where nothing is laid out, as in tests) the units are drawn at full size
+    const unitWidth = width > 0 && height > 0 ? unitWidthFor(units.length, width, height) : MAX_UNIT_WIDTH;
+
+    // ----------------Styles----------------//
+    const styles = {
+        arena: {
+            flex: '1 1 0',
+            minWidth: 0,
+            height: '100%',
+            boxSizing: 'border-box',
+            padding: '6px',
+            borderRadius: '10px',
+            border: '1px solid rgba(255, 255, 255, 0.12)',
+            background: 'rgba(0, 0, 0, 0.25)',
+        },
+        // the box the units are measured against
+        units: {
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: `${GAP}px`,
+            justifyContent: 'center',
+            alignContent: alignToBottom ? 'flex-end' : 'flex-start',
+            overflow: 'hidden',
+        },
+        unit: {
+            width: `${unitWidth}px`,
+            ...unitCardScale,
+        },
+    };
+
+    return (
+        <Box sx={styles.arena} data-testid={`twin-suns-${arena}-${playerId}`}>
+            <Box sx={styles.units} ref={ref}>
+                {units.map((card: ICardData) => (
+                    <Box key={card.uuid} sx={styles.unit}>
+                        <GameCard card={card} subcards={card.subcards} capturedCards={card.capturedCards} cardStyle={CardStyle.InPlay}/>
+                    </Box>
+                ))}
+            </Box>
+        </Box>
+    );
+};
+
+export default SeatArena;

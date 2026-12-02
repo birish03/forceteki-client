@@ -9,6 +9,7 @@ import { cardImageLabel, s3CardImageURL } from '@/app/_utils/s3Utils';
 import { useCardImageLocale } from '@/app/_contexts/CardImageLocale.context';
 import { blockedFromPlay, cannotBeAttacked, getBorderColor, getCardPrimaryAspect, hasSentinel, isBlanked, isStolen } from './cardUtils';
 import { usePreviewCardPopover, usePopoverConfig } from './GameCard/cardHooks';
+import { CardScaleVariable, cardScaled } from './cardScale';
 import { useImageLoadStatus } from '@/app/_hooks/useImageLoadStatus';
 import { CardImageMissingOverlay, cardImageFillSx } from './CardImageMissingOverlay';
 import { DistributionEntry } from '@/app/_hooks/useDistributionPrompt';
@@ -320,7 +321,7 @@ const GameCard: React.FC<IGameCardProps> = ({
             justifyContent: 'center',
         },
         statBadge: {
-            fontSize: 'clamp(0.5rem, 1.8vw, 2rem)',
+            fontSize: cardScaled(CardScaleVariable.Stat, 'clamp(0.5rem, 1.8vw, 2rem)'),
             position: 'absolute',
             width: '28%',
             bottom: '-6%',
@@ -336,7 +337,7 @@ const GameCard: React.FC<IGameCardProps> = ({
             background: 'linear-gradient(90deg, rgba(255, 0, 0, 0) 40.44%, rgba(255, 0, 0, 0.911111) 65%, #FF0000 102.56%)',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 'clamp(0.5rem, 1.8vw, 2rem)',
+            fontSize: cardScaled(CardScaleVariable.Stat, 'clamp(0.5rem, 1.8vw, 2rem)'),
         },
         damageNumber:{
             fontSize: '1em',
@@ -353,7 +354,7 @@ const GameCard: React.FC<IGameCardProps> = ({
             position: 'absolute',
             top: '-5%',
             right: '-4%',
-            fontSize: 'clamp(0.44rem, 1.1vw, 0.96rem)',
+            fontSize: cardScaled(CardScaleVariable.Badge, 'clamp(0.44rem, 1.1vw, 0.96rem)'),
             zIndex: 2,
         },
         upgradeIcon: {
@@ -367,7 +368,7 @@ const GameCard: React.FC<IGameCardProps> = ({
             },
         },
         upgradeName: {
-            fontSize: 'clamp(4px, .65vw, 12px)',
+            fontSize: cardScaled(CardScaleVariable.Label, 'clamp(4px, .65vw, 12px)'),
             fontWeight: '600',
             whiteSpace: 'nowrap',
             overflow: 'hidden',
@@ -398,7 +399,7 @@ const GameCard: React.FC<IGameCardProps> = ({
             `,
         },
         cloneName: {
-            fontSize: 'clamp(4px, .65vw, 12px)',
+            fontSize: cardScaled(CardScaleVariable.Label, 'clamp(4px, .65vw, 12px)'),
             marginTop: '2px',
             fontWeight: '800',
             whiteSpace: 'nowrap',
@@ -425,7 +426,7 @@ const GameCard: React.FC<IGameCardProps> = ({
             display: 'flex',
             flexDirection: 'column-reverse',
             alignItems: 'flex-start',
-            fontSize: 'clamp(0.44rem, 1.1vw, 0.96rem)',
+            fontSize: cardScaled(CardScaleVariable.Badge, 'clamp(0.44rem, 1.1vw, 0.96rem)'),
             rowGap: '0.2em',
             pointerEvents: 'none',
             zIndex: 2,

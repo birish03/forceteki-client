@@ -1,4 +1,5 @@
 'use client';
+import { SiteName } from '@/app/_utils/selfHosted';
 import { Box, Typography } from '@mui/material';
 import PreferencesComponent from '@/app/_components/_sharedcomponents/Preferences/PreferencesComponent';
 import React, { Suspense } from 'react';
@@ -50,7 +51,7 @@ const PreferencesInner: React.FC = () => {
 
     return (
         <Box sx={styles.mainContainer}>
-            <Typography sx={styles.lobbyTextStyle} onClick={handleExit}>KARABAST</Typography>
+            <Typography sx={styles.lobbyTextStyle} onClick={handleExit}>{SiteName.toUpperCase()}</Typography>
             <PreferencesComponent
                 sidebarOpen={false}
                 isPreferenceOpen={true}

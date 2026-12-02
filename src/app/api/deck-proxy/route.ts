@@ -41,6 +41,10 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ error: `Host not allowed: ${host}` }, { status: 403 });
     }
 
+    // A self-hosted server (not karabast.net) fetches the deck as any server would: no Origin is sent, and there is no
+    // CORS check, which only applies to browsers. The SSRF guard above still limits it to known deck sites.
+    const isSelfHosted = process.env.NEXT_PUBLIC_SELF_HOSTED === 'true';
+
     let upstream: Response;
     try {
         // Send the production Origin so the provider returns the same
@@ -48,7 +52,7 @@ export async function GET(req: NextRequest) {
         upstream = await fetch(target, {
             method: 'GET',
             cache: 'no-store',
-            headers: { Origin: PROD_ORIGIN },
+            headers: isSelfHosted ? {} : { Origin: PROD_ORIGIN },
         });
     } catch (e) {
         const message = e instanceof Error ? e.message : 'Network error';
@@ -59,7 +63,7 @@ export async function GET(req: NextRequest) {
     // requests are credential-less simple GETs, so '*' or an exact origin
     // match are both acceptable.
     const acao = upstream.headers.get('access-control-allow-origin');
-    if (acao !== '*' && acao !== PROD_ORIGIN) {
+    if (!isSelfHosted && acao !== '*' && acao !== PROD_ORIGIN) {
         return NextResponse.json(
             {
                 error: 'CORS_MISCONFIGURED',

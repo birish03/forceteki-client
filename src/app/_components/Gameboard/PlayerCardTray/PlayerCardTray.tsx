@@ -11,7 +11,7 @@ import { useGame } from '@/app/_contexts/Game.context';
 import { debugBorder } from '@/app/_utils/debug';
 import useScreenOrientation from '@/app/_utils/useScreenOrientation';
 
-const PlayerCardTray: React.FC<IPlayerCardTrayProps> = ({ trayPlayer }) => {
+const PlayerCardTray: React.FC<IPlayerCardTrayProps> = ({ trayPlayer, handHoverScale }) => {
     const { gameState, connectedPlayer, isSpectator } = useGame();
     const { isPortrait } = useScreenOrientation();
 
@@ -113,7 +113,11 @@ const PlayerCardTray: React.FC<IPlayerCardTrayProps> = ({ trayPlayer }) => {
                 <Box sx={styles.playerHandWrapper}>
                     <PlayerHand
                         allowHover={true}
-                        scrollbarEnabled={true}
+                        // a card that grows on hover can't be inside the scrolling box, which would clip it; the cards
+                        // overlap more instead, so a large hand still fits
+                        scrollbarEnabled={!handHoverScale}
+                        hoverScale={handHoverScale}
+                        maxCardOverlapPercent={handHoverScale ? 0.8 : undefined}
                         cards={gameState?.players[connectedPlayer].cardPiles['hand'] || []}
                     />
                 </Box>

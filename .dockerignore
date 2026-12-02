@@ -1,0 +1,9 @@
+# Only what the client build needs is sent to Docker
+node_modules
+.next
+.git
+.env*.local
+test/stateCaptures
+coverage
+storybook-static
+*.log

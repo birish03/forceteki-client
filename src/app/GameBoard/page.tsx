@@ -12,7 +12,8 @@ import PreferencesComponent from '@/app/_components/_sharedcomponents/Preference
 import { useRouter } from 'next/navigation';
 import { Bo3SetEndedReason, GamesToWinMode, IBo3SetEndResult, MatchmakingType } from '@/app/_constants/constants';
 import { s3ImageURL } from '@/app/_utils/s3Utils';
-import { Play } from 'next/font/google';
+import TwinSunsBoard from '../_components/Gameboard/TwinSunsBoard/TwinSunsBoard';
+import EliminatedBanner from '../_components/Gameboard/_subcomponents/TwinSuns/EliminatedBanner';
 
 const GameBoard = () => {
     const { getOpponent, connectedPlayer, gameState, lobbyState, isSpectator } = useGame();
@@ -22,6 +23,8 @@ const GameBoard = () => {
     const isMobileLandscape = useMediaQuery('(orientation: landscape) and (max-width: 932px)');
     const [isPreferenceOpen, setPreferenceOpen] = useState(false);
     const [userClosedWinScreen, setUserClosedWinScreen] = useState(false);
+    // Twin Suns: more than one opponent, so the board is laid out for several (TwinSunsBoard)
+    const isMultiplayer = Object.keys(gameState?.players ?? {}).length > 2;
     const user = gameState?.players[connectedPlayer]?.user;
     const backgroundPath = (isSpectator ? undefined : user?.cosmetics?.background?.path) ?? s3ImageURL('ui/board-background-1.webp');
     // const playMatsDisabled = isSpectator ? true : user?.cosmetics?.disablePlaymats ?? true;
@@ -88,7 +91,8 @@ const GameBoard = () => {
 
     // Get display name for winner (spectator-aware)
     const getWinnerDisplayName = (winnerName: string): string => {
-        if (isSpectator && gameState?.players) {
+        // a spectator's multiplayer state already names players by seat
+        if (isSpectator && gameState?.players && !isMultiplayer) {
             const player1Name = gameState.players[connectedPlayer]?.user?.username;
             const opponentId = getOpponent(connectedPlayer);
             const player2Name = gameState.players[opponentId]?.user?.username;
@@ -97,6 +101,16 @@ const GameBoard = () => {
             if (winnerName === player2Name) return 'Player 2';
         }
         return winnerName;
+    };
+
+    const getGameEndedSubtitle = (winnerNames: string[]): string => {
+        if (winnerNames.length === 1) {
+            return `Winner is ${getWinnerDisplayName(winnerNames[0])}`;
+        }
+        // Twin Suns: players tied for the most base HP share the victory (CR 12.7)
+        return isMultiplayer
+            ? `Shared victory: ${winnerNames.map(getWinnerDisplayName).join(' and ')}`
+            : 'Game ended in a draw';
     };
 
     if (!gameState || !connectedPlayer || (!(connectedPlayer in gameState?.players) && !(connectedPlayer in gameState?.spectators))) {
@@ -185,17 +199,26 @@ const GameBoard = () => {
                         }}
                     />
                 )} */}
-                <Box sx={{ height: '15dvh' }}>
-                    <OpponentCardTray
-                        trayPlayer={getOpponent(connectedPlayer)}
-                    />
-                </Box>
-                <Box sx={{ height: '67dvh', position: 'relative', zIndex: 2 }}>
-                    <Board sidebarOpen={sidebarOpen} />
-                </Box>
-                <Box sx={{ height: '18dvh' }}>
+                {isMultiplayer ? (
+                    <Box sx={{ height: '85dvh', position: 'relative', zIndex: 2 }}>
+                        <TwinSunsBoard />
+                    </Box>
+                ) : (
+                    <>
+                        <Box sx={{ height: '15dvh' }}>
+                            <OpponentCardTray
+                                trayPlayer={getOpponent(connectedPlayer)}
+                            />
+                        </Box>
+                        <Box sx={{ height: '67dvh', position: 'relative', zIndex: 2 }}>
+                            <Board sidebarOpen={sidebarOpen} />
+                        </Box>
+                    </>
+                )}
+                <Box sx={{ height: isMultiplayer ? '15dvh' : '18dvh' }}>
                     <PlayerCardTray
                         trayPlayer={connectedPlayer}
+                        handHoverScale={isMultiplayer ? 1.6 : undefined}
                     />
                 </Box>
             </Box>
@@ -206,6 +229,9 @@ const GameBoard = () => {
                 preferenceToggle={handlePreferenceToggle}
             />
 
+            {isMultiplayer && !isSpectator && !winners && gameState.players[connectedPlayer]?.isEliminated && (
+                <EliminatedBanner sidebarOpen={sidebarOpen} />
+            )}
             <PopupShell sidebarOpen={sidebarOpen}/>
             {isPreferenceOpen && <PreferencesComponent
                 sidebarOpen={sidebarOpen}
@@ -213,7 +239,7 @@ const GameBoard = () => {
                 preferenceToggle={handlePreferenceToggle}
                 tabs={preferenceTabs}
                 title={winners ? gameEndedTitle : 'PREFERENCES'}
-                subtitle={winners ? winners.length > 1 ? 'Game ended in a draw' : `Winner is ${getWinnerDisplayName(winners[0])}` : undefined}
+                subtitle={winners ? getGameEndedSubtitle(winners) : undefined}
             />}
         </Grid>
     );

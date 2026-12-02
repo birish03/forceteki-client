@@ -1,3 +1,4 @@
+import { SiteName } from '@/app/_utils/selfHosted';
 import React, { useEffect, useState } from 'react';
 import {
     Card,
@@ -98,7 +99,7 @@ const SetUp: React.FC = ({
 
     return (
         <Box sx={styles.boxContainer}>
-            <Typography sx={styles.lobbyTextStyle}>KARABAST</Typography>
+            <Typography sx={styles.lobbyTextStyle}>{SiteName.toUpperCase()}</Typography>
             {showBo3ScoreCard ? (
                 <Bo3ScoreCard 
                     owner={lobbyState ? lobbyState.lobbyOwnerId === connectedPlayer : false} 

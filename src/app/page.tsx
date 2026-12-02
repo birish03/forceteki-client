@@ -6,8 +6,15 @@ import PublicGames from './_components/HomePage/PublicGames/PublicGames';
 import HomePagePlayMode from './_components/HomePage/HomePagePlayMode';
 import NewsColumn from './_components/HomePage/News/News';
 import CardLanguageSuggestionBanner from './_components/CardLanguageSuggestionBanner/CardLanguageSuggestionBanner';
+import SelfHostedHome from './_components/SelfHostedHome/SelfHostedHome';
+import { isSelfHosted } from './_utils/selfHosted';
 
 const Home: React.FC = () => {
+    // a self-hosted server (a private server for friends) has its own home page, made for starting a game
+    if (isSelfHosted()) {
+        return <SelfHostedHome />;
+    }
+
     const styles = {
         gridContainer: {
             position: 'relative',

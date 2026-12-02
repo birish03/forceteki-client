@@ -8,7 +8,7 @@ import { debugBorder, isDebugHandScalingEnabled } from '@/app/_utils/debug';
 import SimpleBar from 'simplebar-react';
 import 'simplebar-react/dist/simplebar.min.css';
 
-const PlayerHand: React.FC<IPlayerHandProps> = ({ clickDisabled = false, cards = [], allowHover = false, maxCardOverlapPercent = 0.5, scrollbarEnabled = true, cardback = undefined, showCardCount = false }) => {
+const PlayerHand: React.FC<IPlayerHandProps> = ({ clickDisabled = false, cards = [], allowHover = false, maxCardOverlapPercent = 0.5, scrollbarEnabled = true, cardback = undefined, showCardCount = false, hoverScale }) => {
     const { connectedPlayer } = useGame();
     const { isPortrait } = useScreenOrientation();
     const showDebugInfo = isDebugHandScalingEnabled();
@@ -172,12 +172,20 @@ const PlayerHand: React.FC<IPlayerHandProps> = ({ clickDisabled = false, cards =
 
     const showHandCounter = showCardCount && cards.length > 3;
 
+    // a hovered card lifts, and with hoverScale also grows, above the cards beside it
+    const raisedTransform = `translateY(-${cardTranslationPx}px)`;
+    const hoverSx = !allowHover
+        ? { transform: 'none' }
+        : hoverScale
+            ? { transform: `${raisedTransform} scale(${hoverScale})`, zIndex: 1000 }
+            : { transform: raisedTransform };
+
     const containerStyle = {
         position: 'relative' as const,
         width: '100%',
         height: isPortrait ? `${PORTRAIT_CARD_HEIGHT_PERCENT * 100}%` : '100%',
         margin: isPortrait ? 'auto 0' : '0',
-        overflow: 'hidden',
+        overflow: hoverScale ? 'visible' : 'hidden',
         '&:hover .hand-card-count': {
             opacity: 1,
         },
@@ -239,9 +247,8 @@ const PlayerHand: React.FC<IPlayerHandProps> = ({ clickDisabled = false, cards =
                                 top: cardTranslationPx,
                                 transition: 'transform 0.2s',
                                 transform: card.selected && card.zone === 'hand' ? `translateY(-${cardTranslationPx}px)` : 'none',
-                                '&:hover': {
-                                    transform: allowHover ? `translateY(-${cardTranslationPx}px)` : 'none',
-                                },
+                                transformOrigin: 'center bottom',
+                                '&:hover': hoverSx,
                             }}
                         >
                             <GameCard card={card} disabled={clickDisabled} overlapEnabled={needsOverlap} cardback={cardback} />
@@ -272,9 +279,8 @@ const PlayerHand: React.FC<IPlayerHandProps> = ({ clickDisabled = false, cards =
                                 zIndex: i + 1,
                                 transition: 'transform 0.2s',
                                 transform: card.selected && card.zone === 'hand' ? `translateY(-${cardTranslationPx}px)` : 'none',
-                                '&:hover': {
-                                    transform: allowHover ? `translateY(-${cardTranslationPx}px)` : 'none',
-                                },
+                                transformOrigin: 'center bottom',
+                                '&:hover': hoverSx,
                             }}
                         >
                             <GameCard card={card} disabled={clickDisabled} overlapEnabled={needsOverlap} cardback={cardback}/>
@@ -367,7 +373,7 @@ const PlayerHand: React.FC<IPlayerHandProps> = ({ clickDisabled = false, cards =
                         </SimpleBar>
                     </Box>
                 ) : (
-                    <Box sx={{ width: '100%', height: '100%', overflow: 'hidden' }}>
+                    <Box sx={{ width: '100%', height: '100%', overflow: hoverScale ? 'visible' : 'hidden' }}>
                         {HandContent}
                     </Box>
                 )}
