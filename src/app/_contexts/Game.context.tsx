@@ -93,29 +93,25 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
         user:user
     });
 
-    const cardSelectableZones = (gamestate: any, connectedPlayerId: string) => {
-        // TODO: Clean this up to make sure cards that target opponent resources and discard bring up the correct popups
-        const playerState = gamestate.players[connectedPlayerId];
-        const opponentId = Object.keys(gamestate.players).find(id => id !== connectedPlayerId) || '';
-        const opponent = gamestate.players[opponentId];
-        const zones = [];
-        if (playerState?.leaders?.some((leader: any) => leader.selectable) || playerState?.base.selectable) {
-            zones.push(`player-${ZoneName.Base}`);
-        }
-        for (const zoneName in playerState?.cardPiles) {
-            if (playerState.cardPiles[zoneName].some((card: any) => card.selectable)) {
-                zones.push(`player-${zoneName}`);
+    /**
+     * Each player's zone in which the connected player can select a card right now: their base or leaders (as `base`), or a
+     * card pile. With several opponents (Twin Suns) each opponent's zones are told apart by their id.
+     */
+    const cardSelectableZones = (gamestate: any, connectedPlayerId: string): { playerId: string; zone: string }[] => {
+        const zones: { playerId: string; zone: string }[] = [];
+        const playerIds = [connectedPlayerId, ...Object.keys(gamestate.players).filter((id) => id !== connectedPlayerId)];
+        for (const playerId of playerIds) {
+            const player = gamestate.players[playerId];
+            if (player?.leaders?.some((leader: any) => leader.selectable) || player?.base?.selectable) {
+                zones.push({ playerId, zone: ZoneName.Base });
+            }
+            for (const zoneName in player?.cardPiles) {
+                if (player.cardPiles[zoneName].some((card: any) => card.selectable)) {
+                    zones.push({ playerId, zone: zoneName });
+                }
             }
         }
-        if (opponent?.leaders?.some((leader: any) => leader.selectable) || opponent?.base.selectable) {
-            zones.push(`opponent-${ZoneName.Base}`);
-        }
-        for (const zoneName in opponent?.cardPiles) {
-            if (opponent.cardPiles[zoneName].some((card: any) => card.selectable)) {
-                zones.push(`opponent-${zoneName}`);
-            }
-        }
-        return zones
+        return zones;
     }
 
     const handleGameStatePopups = (gameState: any, connectedPlayerId: string, isSpectatorMode: boolean) => {
@@ -243,52 +239,26 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
                 });
             }
         }
+        // When every selectable card is in one player's resources or discard pile, that pile opens for the choice
         const cardSelectionZones = cardSelectableZones(gameState, connectedPlayerId);
         if (cardSelectionZones.length === 1) {
-            const opponentId = Object.keys(gameState.players).find(id => id !== connectedPlayerId) || '';
-            const { menuTitle, buttons } = gameState.players[connectedPlayerId].promptState;
-            switch (cardSelectionZones[0]) {
-                case 'player-resources':
-                    openPopup('pile', {
-                        uuid: `${connectedPlayerId}-resources`,
-                        title: 'Your Resources',
-                        subtitle: menuTitle,
-                        cards: gameState?.players[connectedPlayerId]?.cardPiles['resources'],
-                        source: PopupSource.PromptState,
-                        buttons: buttons,
-                    });
-                    break;
-                case 'player-discard':
-                    openPopup('pile', {
-                        uuid: `${connectedPlayerId}-discard`,
-                        title: 'Your Discard',
-                        subtitle: menuTitle,
-                        cards: gameState?.players[connectedPlayerId]?.cardPiles['discard'],
-                        source: PopupSource.PromptState,
-                        buttons: buttons,
-                    });
-                    break;
-                case 'opponent-resources':
-                    openPopup('pile', {
-                        uuid: `${opponentId}-resources`,
-                        title: 'Opponent Resources',
-                        subtitle: menuTitle,
-                        cards: gameState?.players[opponentId]?.cardPiles['resources'],
-                        source: PopupSource.PromptState,
-                        buttons: buttons,
-                    });
-                    break;
-                case 'opponent-discard':
-                    openPopup('pile', {
-                        uuid: `${opponentId}-discard`,
-                        title: 'Opponent Discard',
-                        subtitle: menuTitle,
-                        cards: gameState?.players[opponentId]?.cardPiles['discard'],
-                        source: PopupSource.PromptState,
-                        buttons: buttons,
-                    });
-                    break;
+            const { playerId, zone } = cardSelectionZones[0];
+            if (zone !== 'resources' && zone !== 'discard') {
+                return;
             }
+            const { menuTitle, buttons } = gameState.players[connectedPlayerId].promptState;
+            // with several opponents (Twin Suns) the pile is named after its owner
+            const isMultiplayer = Object.keys(gameState.players).length > 2;
+            const owner = playerId === connectedPlayerId ? 'Your'
+                : isMultiplayer ? `${gameState.players[playerId]?.user?.username}'s` : 'Opponent';
+            openPopup('pile', {
+                uuid: `${playerId}-${zone}`,
+                title: `${owner} ${zone === 'resources' ? 'Resources' : 'Discard'}`,
+                subtitle: menuTitle,
+                cards: gameState?.players[playerId]?.cardPiles[zone],
+                source: PopupSource.PromptState,
+                buttons: buttons,
+            });
         }
     };
 
