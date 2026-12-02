@@ -44,6 +44,14 @@ const developmentUsers = {
     },
 } as const;
 
+/**
+ * The domain the sign-in cookies are set for: karabast.net's, or on a self-hosted server `COOKIE_DOMAIN` (the parent
+ * domain of its client and engine, e.g. `.example.com`). In development the cookies are host-only.
+ */
+const cookieDomain = process.env.NODE_ENV === 'development'
+    ? {}
+    : { domain: process.env.COOKIE_DOMAIN || '.karabast.net' };
+
 export const authOptions: AuthOptions = {
     secret: process.env.NEXTAUTH_SECRET,
     providers: [
@@ -80,7 +88,7 @@ export const authOptions: AuthOptions = {
         sessionToken: {
             name: 'next-auth.session-token',
             options: {
-                ...(process.env.NODE_ENV === 'development' ? {} : { domain: '.karabast.net' }),
+                ...cookieDomain,
                 httpOnly: true,
                 sameSite: 'lax',
                 path: '/',
@@ -90,7 +98,7 @@ export const authOptions: AuthOptions = {
         callbackUrl: {
             name: 'next-auth.callback-url',
             options: {
-                ...(process.env.NODE_ENV === 'development' ? {} : { domain: '.karabast.net' }),
+                ...cookieDomain,
                 httpOnly: true,
                 sameSite: 'lax',
                 path: '/',
@@ -100,7 +108,7 @@ export const authOptions: AuthOptions = {
         csrfToken: {
             name: 'next-auth.csrf-token',
             options: {
-                ...(process.env.NODE_ENV === 'development' ? {} : { domain: '.karabast.net' }),
+                ...cookieDomain,
                 httpOnly: true,
                 sameSite: 'lax',
                 path: '/',

@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    // the Docker image for a self-hosted server (Dockerfile) runs Next's standalone server; other builds are unchanged
+    ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' } : {}),
     images: {
         domains: ['karabast-data.s3.amazonaws.com'],
     },

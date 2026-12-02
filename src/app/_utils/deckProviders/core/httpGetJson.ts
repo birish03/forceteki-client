@@ -22,8 +22,9 @@ import { DeckFetchError, DeckFetchErrorReason } from './types';
  * their own status-specific error mapping.
  */
 export async function httpGetJson(url: string, providerName?: string): Promise<Response> {
-    const isDev = process.env.NODE_ENV === 'development';
-    const requestUrl = isDev ? `/api/deck-proxy?url=${encodeURIComponent(url)}` : url;
+    // a self-hosted server isn't karabast.net, which the providers' CORS allowlists name, so it always uses the proxy
+    const useProxy = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_SELF_HOSTED === 'true';
+    const requestUrl = useProxy ? `/api/deck-proxy?url=${encodeURIComponent(url)}` : url;
 
     let response: Response;
     try {
@@ -45,7 +46,7 @@ export async function httpGetJson(url: string, providerName?: string): Promise<R
     // Surface a clear error when the dev proxy detects that the provider's
     // CORS config would block the production origin. Without this, the
     // generic 502 would be mapped to an opaque ProviderError.
-    if (isDev && response.status === 502) {
+    if (useProxy && response.status === 502) {
         const data = await response.clone().json().catch(() => null);
         if (data?.error === 'CORS_MISCONFIGURED') {
             throw new DeckFetchError(
