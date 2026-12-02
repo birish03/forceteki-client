@@ -1,4 +1,5 @@
 'use client';
+import { SiteName } from '@/app/_utils/selfHosted';
 import { usePathname, useRouter } from 'next/navigation';
 import { Typography, Grid } from '@mui/material';
 import ControlHub from '../_components/_sharedcomponents/ControlHub/ControlHub';
@@ -51,7 +52,7 @@ const Navbar = () => {
                 </Typography>
             )}
             {(pathname === '/Unimplemented' || pathname.includes('/DeckPage') || pathname === '/mod') && (
-                <Typography sx={navbarStyles.lobbyTextStyle} onClick={handleExit}>KARABAST</Typography>
+                <Typography sx={navbarStyles.lobbyTextStyle} onClick={handleExit}>{SiteName.toUpperCase()}</Typography>
             )
             }
             <ControlHub />

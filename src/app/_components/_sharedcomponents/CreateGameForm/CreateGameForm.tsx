@@ -1,3 +1,4 @@
+import { isSelfHosted } from '@/app/_utils/selfHosted';
 import React, { useState, FormEvent, ChangeEvent, useEffect, useMemo } from 'react';
 import {
     Box,
@@ -116,7 +117,8 @@ const CreateGameForm: React.FC<ICreateGameFormProps> = ({
     }, [deckPreferences.matchConfig.format, deckPreferences.matchConfig.cardPool, deckPreferences.matchConfig.gamesToWinMode, formats, formatConfigs]);
 
     // Common State
-    const [privateGame, setPrivateGame] = useState<boolean>(false);
+    // a self-hosted server's lobbies are joined by invite link only (it has no public game list)
+    const [privateGame, setPrivateGame] = useState<boolean>(isSelfHosted());
 
     // Additional State for Non-Creategame Path
     const [lobbyName, setLobbyName] = useState<string>('');
@@ -657,8 +659,8 @@ const CreateGameForm: React.FC<ICreateGameFormProps> = ({
                     isBo3Allowed={isBo3Allowed}
                     styles={styles}
                 />
-                {/* Privacy Selection */}
-                <FormControl component="fieldset" fullWidth sx={styles.formControlStyle}>
+                {/* Privacy Selection (a self-hosted server's lobbies are always private) */}
+                {!isSelfHosted() && <FormControl component="fieldset" fullWidth sx={styles.formControlStyle}>
                     <SegmentedControl
                         name="lobbyVisibility"
                         label="Lobby visibility"
@@ -669,10 +671,10 @@ const CreateGameForm: React.FC<ICreateGameFormProps> = ({
                             { value: 'Private', label: 'Private' },
                         ]}
                     />
-                </FormControl>
+                </FormControl>}
 
                 {/* Beta Announcement */}
-                {CurrentGameAnnouncement && <GameAnnouncementBanner announcement={CurrentGameAnnouncement} />}
+                {CurrentGameAnnouncement && !isSelfHosted() && <GameAnnouncementBanner announcement={CurrentGameAnnouncement} />}
 
                 {!privateGame && (
                     <>

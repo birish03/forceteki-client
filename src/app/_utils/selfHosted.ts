@@ -4,6 +4,9 @@
  */
 export const isSelfHosted = (): boolean => process.env.NEXT_PUBLIC_SELF_HOSTED === 'true';
 
+/** The site's name: Karabast, or on a self-hosted server a placeholder until the group picks a name (roadmap 7a.3) */
+export const SiteName = process.env.NEXT_PUBLIC_SELF_HOSTED === 'true' ? 'Twin Suns' : 'Karabast';
+
 const NicknameStorageKey = 'nickname';
 
 /** The same rules the engine applies (`AnonymousUser.normalizeNickname`), so the player hears about a problem at once */

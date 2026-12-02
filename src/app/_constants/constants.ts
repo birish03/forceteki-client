@@ -90,11 +90,18 @@ export interface IMatchConfiguration {
     gamesToWinMode: GamesToWinMode;
 }
 
-export const DefaultFormat: IMatchConfiguration = {
-    format: SwuGameFormat.Premier,
-    cardPool: CardPool.Current,
-    gamesToWinMode: GamesToWinMode.BestOfOne,
-}
+// a self-hosted server (a private server for friends, built with NEXT_PUBLIC_SELF_HOSTED) is for Twin Suns first
+export const DefaultFormat: IMatchConfiguration = process.env.NEXT_PUBLIC_SELF_HOSTED === 'true'
+    ? {
+        format: SwuGameFormat.TwinSuns,
+        cardPool: CardPool.Unlimited,
+        gamesToWinMode: GamesToWinMode.BestOfOne,
+    }
+    : {
+        format: SwuGameFormat.Premier,
+        cardPool: CardPool.Current,
+        gamesToWinMode: GamesToWinMode.BestOfOne,
+    }
 
 // Per-format config describing what card pools and match types are allowed
 export interface IFormatModeConfig {

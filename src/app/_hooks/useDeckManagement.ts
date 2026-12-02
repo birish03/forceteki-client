@@ -1,3 +1,4 @@
+import { isSelfHosted } from '@/app/_utils/selfHosted';
 import { useState, useEffect, useCallback } from 'react';
 import { SwuGameFormat, GamesToWinMode, DefaultFormat, CardPool, IMatchConfiguration } from '@/app/_constants/constants';
 import { StoredDeck, DisplayDeck } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
@@ -143,7 +144,8 @@ export const useDeckManagement = (): IDeckManagementState => {
     // Bo3 is only allowed for logged-in users, but in dev mode we allow it unless explicitly blocked
     const isDev = process.env.NODE_ENV === 'development';
     const blockBo3AnonLocal = process.env.NEXT_PUBLIC_FORCE_BLOCK_BO3_ANON_LOCAL === 'true';
-    const isBo3Allowed = (isDev && !blockBo3AnonLocal) || !!user;
+    // a self-hosted server has no sign-in, and lets anonymous players play best of three
+    const isBo3Allowed = (isDev && !blockBo3AnonLocal) || !!user || isSelfHosted();
 
     // Return effective gamesToWinMode: if Bo3 is not allowed, return Bo1 without modifying stored value
     // This preserves the user's preference during login race conditions

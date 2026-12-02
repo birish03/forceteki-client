@@ -1,3 +1,4 @@
+import { isSelfHosted } from '@/app/_utils/selfHosted';
 import React, { useEffect, useState, useCallback } from 'react';
 import { Typography, Box, Tab, Tabs, Card, CardContent, Button } from '@mui/material';
 import { useRouter } from 'next/navigation';
@@ -123,12 +124,14 @@ const HomePagePlayMode: React.FC = () => {
     const { gamesEnabled, maintenanceMessage, hasLoaded } = useServerSettings();
 
     const showTestGames = process.env.NODE_ENV === 'development' && user?.provider === 'dev-user';
-    const showQuickMatch = process.env.NEXT_PUBLIC_DISABLE_LOCAL_QUICK_MATCH !== 'true';
+    // a self-hosted server has no matchmaking: friends play in lobbies
+    const showQuickMatch = process.env.NEXT_PUBLIC_DISABLE_LOCAL_QUICK_MATCH !== 'true' && !isSelfHosted();
 
     // Tutorial popup handlers (undo + timer chained)
-    const tutorialDevGateOpen =
+    // (a self-hosted server shows none of Karabast's tutorials or announcements)
+    const tutorialDevGateOpen = !isSelfHosted() && (
         process.env.NODE_ENV !== 'development' ||
-        process.env.NEXT_PUBLIC_SHOW_LOCAL_ANNOUNCEMENTS === 'true';
+        process.env.NEXT_PUBLIC_SHOW_LOCAL_ANNOUNCEMENTS === 'true');
 
     const handleFormSubmissionWithUndoCheck = useCallback((originalSubmissionFn: () => void) => {
         if (!hasUserSeenUndoPopup(user) && tutorialDevGateOpen) {
@@ -278,7 +281,7 @@ const HomePagePlayMode: React.FC = () => {
             (!!user?.usernameChangesBlocked && !user.usernameChangesBlocked.hasSeen) ||
             (!!user?.reportingDisabled && !user.reportingDisabled.hasSeen) ||
             (!!user?.moderation && !user.moderation.hasSeen);
-        if (!blockingPopupActive && shouldShowAnnouncement(announcement)) {
+        if (!blockingPopupActive && !isSelfHosted() && shouldShowAnnouncement(announcement)) {
             setShowAnnouncementPopup(true);
         }
 

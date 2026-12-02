@@ -4,6 +4,8 @@ const nextConfig = {
     ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' } : {}),
     images: {
         domains: ['karabast-data.s3.amazonaws.com'],
+        // a self-hosted server serves images straight from where they are, rather than resizing them on its small machine
+        ...(process.env.NEXT_PUBLIC_SELF_HOSTED === 'true' ? { unoptimized: true } : {}),
     },
     eslint: {
         // TODO: re-enable linting if we can get vscode to do auto-fixes like with the BE repo setup

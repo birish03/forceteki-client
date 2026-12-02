@@ -1,3 +1,4 @@
+import { SiteName } from '@/app/_utils/selfHosted';
 import React, { useState } from 'react';
 import {
     Box,
@@ -190,7 +191,7 @@ export default function Drawer({ actions }: { actions: MenuAction[] }) {
             <Box sx={styles.drawerInnerContainer}>
                 <Box sx={styles.logoContainer}>
                     <Typography variant="h5" sx={styles.karabastText}>
-                        KARABAST
+                        {SiteName.toUpperCase()}
                     </Typography>
                     <IconButton sx={styles.closeIcon} onClick={handleDrawerToggle}><Close /></IconButton>
                 </Box>
