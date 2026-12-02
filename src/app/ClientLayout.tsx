@@ -4,6 +4,7 @@
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { GameProvider } from '@/app/_contexts/Game.context';
+import NicknameGate from '@/app/_components/_sharedcomponents/Nickname/NicknameGate';
 
 const ClientProviders = dynamic(
     () => import('@/app/_components/ClientProviders/ClientProviders'),
@@ -23,9 +24,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         <>
             {isPageWithWebsocket ? (
                 <ClientProviders>
-                    <GameProvider>
-                        {children}
-                    </GameProvider>
+                    <NicknameGate>
+                        <GameProvider>
+                            {children}
+                        </GameProvider>
+                    </NicknameGate>
                 </ClientProviders> 
             ) : isBoardPreview ? (
                 <ClientProviders>
@@ -33,8 +36,10 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                 </ClientProviders>
             ) : (
                 <ClientProviders>
-                    <Navbar />
-                    {children}
+                    <NicknameGate>
+                        <Navbar />
+                        {children}
+                    </NicknameGate>
                 </ClientProviders>
             )}
         </>

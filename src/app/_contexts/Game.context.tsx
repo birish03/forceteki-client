@@ -1,6 +1,7 @@
 // contexts/GameContext.tsx
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
+import { nicknameFields } from '@/app/_utils/selfHosted';
 import React, {
     createContext,
     useContext,
@@ -290,7 +291,7 @@ export const GameProvider = ({ children }: { children: ReactNode }) => {
             ? null
             : user
                 ? { id: user.id, username: user.username }
-                : { username: 'anonymous '+anonymousUserId?.substring(0,6), id: anonymousUserId };
+                : { username: 'anonymous '+anonymousUserId?.substring(0,6), id: anonymousUserId, ...nicknameFields() };
         const newSocket = io(`${process.env.NEXT_PUBLIC_ROOT_URL}`, {
             path: '/ws',
             query: {
