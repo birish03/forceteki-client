@@ -200,7 +200,7 @@ const GameBoard = () => {
                     />
                 )} */}
                 {isMultiplayer ? (
-                    <Box sx={{ height: '80dvh', position: 'relative', zIndex: 2 }}>
+                    <Box sx={{ height: '85dvh', position: 'relative', zIndex: 2 }}>
                         <TwinSunsBoard />
                     </Box>
                 ) : (
@@ -215,9 +215,10 @@ const GameBoard = () => {
                         </Box>
                     </>
                 )}
-                <Box sx={{ height: isMultiplayer ? '20dvh' : '18dvh' }}>
+                <Box sx={{ height: isMultiplayer ? '15dvh' : '18dvh' }}>
                     <PlayerCardTray
                         trayPlayer={connectedPlayer}
+                        handHoverScale={isMultiplayer ? 1.6 : undefined}
                     />
                 </Box>
             </Box>

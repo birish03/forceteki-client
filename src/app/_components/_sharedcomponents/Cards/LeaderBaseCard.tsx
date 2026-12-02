@@ -10,6 +10,7 @@ import { CardImageMissingOverlay, cardImageFillSx } from './CardImageMissingOver
 import CardValueAdjuster from './CardValueAdjuster';
 import { DistributionEntry } from '@/app/_hooks/useDistributionPrompt';
 import { DamageCounterToken } from '@/app/_components/_sharedcomponents/_styledcomponents/damageCounterToken';
+import { CardScaleVariable, cardScaled } from '@/app/_components/_sharedcomponents/Cards/cardScale';
 import { useOngoingEffectHighlightSx } from '@/app/_contexts/OngoingEffectHighlight.context';
 import UpgradeStrip from '@/app/_components/_sharedcomponents/Cards/UpgradeStrip';
 import { PopoverConfig, usePreviewCardPopover } from '@/app/_components/_sharedcomponents/Cards/GameCard/cardHooks';
@@ -357,7 +358,7 @@ const LeaderBaseCard: React.FC<ILeaderBaseCardProps> = ({
             width: '100%',
             backgroundColor:'black',
             zIndex: 2,
-            fontSize: 'clamp(4px, .65vw, 12px)'
+            fontSize: cardScaled(CardScaleVariable.Label, 'clamp(4px, .65vw, 12px)'),
         },
         capturedCardIcon:{
             width: '100%',
@@ -371,7 +372,7 @@ const LeaderBaseCard: React.FC<ILeaderBaseCardProps> = ({
         },
         capturedCardName: {
             lineHeight: 'normal',
-            fontSize: 'clamp(4px, .65vw, 12px)',
+            fontSize: cardScaled(CardScaleVariable.Label, 'clamp(4px, .65vw, 12px)'),
             fontWeight: '600',
             whiteSpace: 'nowrap',
             color: 'black',

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { CardScaleVariable } from '@/app/_components/_sharedcomponents/Cards/cardScale';
 
 /** Where a player sits at the Twin Suns table, as the connected player sees it. */
 export enum SeatPosition {
@@ -32,4 +33,22 @@ export const unclaimedCounters = (gameState: any): ClaimCounter[] => {
     const players: any[] = Object.values(gameState?.players ?? {});
     const held = new Set(players.flatMap(heldCounters));
     return Object.values(ClaimCounter).filter((counter) => !held.has(counter));
+};
+
+/**
+ * On a unit's wrapper at the table: the unit's numbers and labels sized to the unit rather than the window (cardScale.ts),
+ * in container query units of the wrapper. At the largest unit size they match the 1v1 board.
+ */
+export const unitCardScale = {
+    containerType: 'inline-size',
+    [CardScaleVariable.Stat]: 'clamp(0.5rem, 22cqw, 1.6rem)',
+    [CardScaleVariable.Badge]: 'clamp(0.4rem, 12cqw, 0.96rem)',
+    [CardScaleVariable.Label]: 'clamp(5px, 8.5cqw, 12px)',
+};
+
+/** The same for a leader or base card: the base's damage counter and the names of captured cards */
+export const leaderBaseCardScale = {
+    containerType: 'inline-size',
+    [CardScaleVariable.CounterUnit]: 'clamp(0.4rem, 8cqw, 1rem)',
+    [CardScaleVariable.Label]: 'clamp(5px, 6cqw, 12px)',
 };

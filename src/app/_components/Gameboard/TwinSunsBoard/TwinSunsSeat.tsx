@@ -7,7 +7,7 @@ import OngoingEffectsPanel from '@/app/_components/Gameboard/_subcomponents/Play
 import { cardsCapturedBy } from '@/app/_components/Gameboard/_subcomponents/arenaUnits';
 import SeatArena from './SeatArena';
 import SeatStrip from './SeatStrip';
-import { isLeftSeat, isTopSeat, SeatPosition } from './twinSunsSeats';
+import { isLeftSeat, isTopSeat, leaderBaseCardScale, SeatPosition } from './twinSunsSeats';
 
 interface ITwinSunsSeatProps {
     playerId: string;
@@ -58,7 +58,8 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
             gap: '0.35rem',
         },
         command: {
-            flex: '0 0 34%',
+            // leaders and bases are drawn small: hovering one shows the whole card
+            flex: '0 0 25%',
             minHeight: 0,
             display: 'flex',
             flexDirection: isLeft ? 'row' : 'row-reverse',
@@ -81,6 +82,10 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
             display: 'flex',
             alignItems: 'center',
         },
+        landscapeCardInner: {
+            width: '100%',
+            ...leaderBaseCardScale,
+        },
     };
 
     return (
@@ -94,7 +99,7 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
                 <Box sx={styles.leaders}>
                     {leaders.map((leader) => (
                         <Box key={leader.uuid} sx={styles.landscapeCard}>
-                            <Box sx={{ width: '100%' }}>
+                            <Box sx={styles.landscapeCardInner}>
                                 <LeaderBaseCard card={leader} cardStyle={LeaderBaseCardStyle.Leader} isLeader={true} />
                             </Box>
                         </Box>
@@ -102,7 +107,7 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
                 </Box>
                 {base && (
                     <Box sx={styles.landscapeCard}>
-                        <Box sx={{ width: '100%' }}>
+                        <Box sx={styles.landscapeCardInner}>
                             <LeaderBaseCard
                                 cardStyle={LeaderBaseCardStyle.Base}
                                 card={base}
