@@ -7,6 +7,10 @@ const nextConfig = {
         // a self-hosted server serves images straight from where they are, rather than resizing them on its small machine
         ...(process.env.NEXT_PUBLIC_SELF_HOSTED === 'true' ? { unoptimized: true } : {}),
     },
+    typescript: {
+        // the self-hosted Docker image is built on a small server; the code is type-checked by `npm run lint` in CI
+        ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === 'true',
+    },
     eslint: {
         // TODO: re-enable linting if we can get vscode to do auto-fixes like with the BE repo setup
         ignoreDuringBuilds: true,

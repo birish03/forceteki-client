@@ -23,6 +23,7 @@ ENV NEXT_PUBLIC_ROOT_URL=${NEXT_PUBLIC_ROOT_URL} \
     NEXT_PUBLIC_FORCE_ENABLE_ANON_CHAT=true \
     NEXT_PUBLIC_HIDE_LOGIN=HIDE \
     NEXT_OUTPUT=standalone \
+    NEXT_SKIP_TYPECHECK=true \
     NEXT_TELEMETRY_DISABLED=1
 RUN test -n "$NEXT_PUBLIC_ROOT_URL" || (echo "Set the engine's address: --build-arg NEXT_PUBLIC_ROOT_URL=https://api.<domain>" >&2; exit 1)
 RUN npm run build
