@@ -31,12 +31,13 @@ export enum ClaimCounter {
     Restore = 'Restore',
 }
 
-/** The counters a game has: Initiative, Plan and Blast, and Credit and Restore when the house rules add them */
+/** The counters a game has: Initiative, Plan and Blast, and Credit and Restore when the house rules add them (each on its own) */
 export const countersInGame = (gameState: any): ClaimCounter[] => [
     ClaimCounter.Initiative,
     ClaimCounter.Plan,
     ClaimCounter.Blast,
-    ...(gameState?.houseRules?.creditAndRestoreCounters ? [ClaimCounter.Credit, ClaimCounter.Restore] : []),
+    ...(gameState?.houseRules?.creditCounter ? [ClaimCounter.Credit] : []),
+    ...(gameState?.houseRules?.restoreCounter ? [ClaimCounter.Restore] : []),
 ];
 
 /** The counters a player holds (Twin Suns, CR 12.5). */
