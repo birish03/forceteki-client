@@ -1,4 +1,4 @@
-import { nicknameFields } from '@/app/_utils/selfHosted';
+import { anonymousIdentityFields } from '@/app/_utils/selfHosted';
 import {
     DisplayDeck,
     IDeckDetailedData,
@@ -88,7 +88,7 @@ export const getUserPayload = (user: IUser | null): object => {
     return {
         id: anonymousId,
         username: 'anonymous ' + anonymousId?.substring(0, 6),
-        ...nicknameFields(),
+        ...anonymousIdentityFields(loadPreferencesFromLocalStorage().cosmetics),
     };
 }
 

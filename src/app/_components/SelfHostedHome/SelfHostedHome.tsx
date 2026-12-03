@@ -1,6 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
+import { useRouter } from 'next/navigation';
 import HomePagePlayMode from '@/app/_components/HomePage/HomePagePlayMode';
 import NicknameForm from '@/app/_components/_sharedcomponents/Nickname/NicknameForm';
 import { getStoredNickname, SiteName } from '@/app/_utils/selfHosted';
@@ -13,6 +14,7 @@ import { getStoredNickname, SiteName } from '@/app/_utils/selfHosted';
 const SelfHostedHome: React.FC = () => {
     const [nickname, setNickname] = useState<string | null>(null);
     const [isEditingNickname, setIsEditingNickname] = useState(false);
+    const router = useRouter();
 
     useEffect(() => {
         setNickname(getStoredNickname());
@@ -76,6 +78,9 @@ const SelfHostedHome: React.FC = () => {
             fontWeight: 700,
             fontSize: '1.3rem',
         },
+        cosmeticsHint: {
+            color: 'rgba(255, 255, 255, 0.85)',
+        },
         help: {
             padding: '0.9rem 1.25rem',
             borderRadius: '12px',
@@ -118,6 +123,12 @@ const SelfHostedHome: React.FC = () => {
                             <Button variant="outlined" onClick={() => setIsEditingNickname(true)}>Change</Button>
                         </Box>
                     )}
+                    <Box sx={styles.nicknameRow}>
+                        <Typography sx={styles.cosmeticsHint}>Your card back and table background</Typography>
+                        <Button variant="outlined" onClick={() => router.push('/Preferences?tab=cosmetics')} data-testid="self-hosted-cosmetics">
+                            Choose
+                        </Button>
+                    </Box>
                 </Box>
 
                 <HomePagePlayMode />

@@ -3,6 +3,7 @@ import React from 'react';
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import TwinSunsBoard from '@/app/_components/Gameboard/TwinSunsBoard/TwinSunsBoard';
+import { s3ImageURL } from '@/app/_utils/s3Utils';
 import { findCard, leadersOnBoard, loadRenderCapture, renderGameState } from '../../helpers/gameState';
 
 // The capture: four players, player2 has just been eliminated by player1, player3 has claimed Plan, and it is player4's
@@ -70,6 +71,19 @@ describe('The Twin Suns table, seen by player1', () => {
         expect(within(stripOf('333')).getByTestId('twin-suns-count-resources').textContent).toBe('4/4');
         // player1's own counts are in their tray
         expect(within(stripOf('111')).queryByTestId('twin-suns-count-hand')).toBeNull();
+    });
+
+    it('shows an opponent\'s hand and deck in the card back they chose, or in the default one', () => {
+        const capture = state();
+        renderGameState(<TwinSunsBoard />, capture, 'player1');
+        const cardBacks = (playerId: string, pile: 'hand' | 'deck') => within(stripOf(playerId)).getByTestId(`twin-suns-cardbacks-${pile}`);
+
+        expect(cardBacks('444', 'hand').dataset.cardback).toBe(capture.players['444'].user.cosmetics.cardback.path);
+        expect(cardBacks('444', 'hand').children.length).toBe(3);
+        expect(cardBacks('333', 'deck').dataset.cardback).toBe(capture.players['333'].user.cosmetics.cardback.path);
+        // player2 kept the default card back
+        expect(capture.players['222'].user.cosmetics).toBeUndefined();
+        expect(cardBacks('222', 'deck').dataset.cardback).toBe(s3ImageURL('game/swu-cardback.webp'));
     });
 
     it('shows the counters nobody holds in the middle of the table', () => {

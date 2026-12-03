@@ -7,12 +7,19 @@ import CosmeticItem from '@/app/_components/_sharedcomponents/Preferences/_subCo
 import { Accordion, AccordionSummary, AccordionDetails, Typography, Box, FormControlLabel, Checkbox, Link } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useCosmetics } from '@/app/_contexts/CosmeticsContext';
+import { useGameOptional } from '@/app/_contexts/Game.context';
+import { ICosmeticsPreferences } from '@/app/_contexts/UserTypes';
+import { isSelfHosted } from '@/app/_utils/selfHosted';
+import { loadPreferencesFromLocalStorage } from '@/app/_utils/ServerAndLocalStorageUtils';
 
 import { ICosmeticEntity } from '../Preferences.types';
 
 function CosmeticsTab() {
     const { user, updateUserPreferences } = useUser();
     const { cosmetics, fetchCosmetics, isContributor } = useCosmetics();
+    const game = useGameOptional();
+    // a self-hosted server has no accounts: its players choose here too, and the choice is kept in their browser
+    const choosesInBrowser = !user && isSelfHosted();
     const [selectedCardback, setSelectedCardback] = useState<string|null>(null);
     const [selectedBackground, setSelectedBackground] = useState<string|null>(null);
     // const [selectedPlaymat, setSelectedPlaymat] = useState<string|null>(null);
@@ -21,33 +28,39 @@ function CosmeticsTab() {
 
 
     useEffect(() => {
-        if (user) {
-            const { cosmetics } = user.preferences;
-            if (cosmetics) {
-                setSelectedCardback(cosmetics.cardback ?? 'Default');
-                setSelectedBackground(cosmetics.background ?? 'Default');
+        const cosmetics = user ? user.preferences.cosmetics : (choosesInBrowser ? loadPreferencesFromLocalStorage().cosmetics : undefined);
+        if (cosmetics) {
+            setSelectedCardback(cosmetics.cardback ?? 'Default');
+            setSelectedBackground(cosmetics.background ?? 'Default');
 
-                /* setSelectedPlaymat(cosmetics.playmat ?? 'none');
-                setDisablePlaymats(cosmetics.disablePlaymats ?? false);*/
-            }
+            /* setSelectedPlaymat(cosmetics.playmat ?? 'none');
+            setDisablePlaymats(cosmetics.disablePlaymats ?? false);*/
         }
-    }, [user]);
+    }, [user, choosesInBrowser]);
 
     useEffect(() => {
-        if (user?.id) {
+        if (user?.id || choosesInBrowser) {
             fetchCosmetics();
         }
-    }, [user?.id, fetchCosmetics]);
+    }, [user?.id, choosesInBrowser, fetchCosmetics]);
+
+    // in a game or lobby, a browser-kept choice is also sent to the server, which shows it to the table at once
+    const sendBrowserChoice = (chosen?: ICosmeticsPreferences) => {
+        if (choosesInBrowser && game) {
+            game.sendLobbyMessage(['setCosmetics', { cardback: chosen?.cardback, background: chosen?.background }]);
+        }
+    };
 
     const onCardbackClick = async (is: string) => {
         try {
-            await savePreferencesGeneric(user, {
+            const { updatedPreferences } = await savePreferencesGeneric(user, {
                 cosmetics: {
                     ...user?.preferences.cosmetics,
                     cardback: is
                 }
             }, updateUserPreferences)
             setSelectedCardback(is);
+            sendBrowserChoice(updatedPreferences.cosmetics);
         } catch (error) {
             console.error('Failed to save cardback preferences:', error);
         }
@@ -55,13 +68,14 @@ function CosmeticsTab() {
 
     const onBackgroundClick = async (id: string) => {
         try {
-            await savePreferencesGeneric(user, {
+            const { updatedPreferences } = await savePreferencesGeneric(user, {
                 cosmetics: {
                     ...user?.preferences.cosmetics,
                     background: id
                 }
             }, updateUserPreferences)
             setSelectedBackground(id);
+            sendBrowserChoice(updatedPreferences.cosmetics);
         } catch (error) {
             console.error('Failed to save background preferences:', error);
         }
@@ -227,7 +241,9 @@ function CosmeticsTab() {
                             borderRadius: '3px',
                         },
                     }}>
-                        <Typography>Submit a card sleeve request for your team on our <Link href='https://discord.com/channels/1220057752961814568/1444390668331126874' sx={{ color: '#00D4FF', pb: 1 }}>Discord Server</Link>.</Typography>
+                        {!isSelfHosted() && (
+                            <Typography>Submit a card sleeve request for your team on our <Link href='https://discord.com/channels/1220057752961814568/1444390668331126874' sx={{ color: '#00D4FF', pb: 1 }}>Discord Server</Link>.</Typography>
+                        )}
                         <Grid sx={styles.functionContainer}>
                             {
                                 cosmetics.cardbacks.length > 0 && sortCosmeticsByTitle(filterSelectableCosmetics(cosmetics.cardbacks)).map((cardback) => (

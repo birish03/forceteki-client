@@ -4,6 +4,7 @@ import { useGame } from '@/app/_contexts/Game.context';
 import { ICardData } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
 import { useDiscardPilePopup } from '@/app/_hooks/useDiscardPilePopup';
 import { heldCounters } from './twinSunsSeats';
+import { s3ImageURL } from '@/app/_utils/s3Utils';
 
 interface ISeatStripProps {
     playerId: string;
@@ -12,7 +13,8 @@ interface ISeatStripProps {
 /**
  * The edge of a seat at the Twin Suns table: the player's name, whether it is their turn or they are out, the counters
  * they hold, and, for an opponent, their resources and how many cards they have in hand, deck and discard (which can be
- * opened, as in 1v1). The connected player's own counts are in their tray at the bottom of the screen.
+ * opened, as in 1v1). Their hand and deck show in their card back, as their hand does across a 1v1 table. The connected
+ * player's own counts are in their tray at the bottom of the screen.
  */
 const SeatStrip: React.FC<ISeatStripProps> = ({ playerId }) => {
     const { gameState, connectedPlayer } = useGame();
@@ -28,12 +30,17 @@ const SeatStrip: React.FC<ISeatStripProps> = ({ playerId }) => {
     const discard: ICardData[] = piles.discard ?? [];
     const hasSelectableDiscard = discard.some((card) => card.selectable === true);
     const credits = player.credits?.length ?? 0;
+    const handCount = piles.hand?.length ?? 0;
+    const deckCount = player.numCardsInDeck ?? 0;
+    // a spectator is sent nobody's cosmetics, so sees the default
+    const cardbackPath = player.user?.cosmetics?.cardback?.path ?? s3ImageURL('game/swu-cardback.webp');
 
-    const counts: [string, string | number][] = isConnectedPlayer ? [] : [
-        ['Resources', `${player.availableResources ?? 0}/${piles.resources?.length ?? 0}`],
-        ...(credits > 0 ? [['Credits', credits] as [string, number]] : []),
-        ['Hand', piles.hand?.length ?? 0],
-        ['Deck', player.numCardsInDeck ?? 0],
+    // each count, with the card backs it shows (a small fan for the hand, one for the deck)
+    const counts: [string, string | number, number][] = isConnectedPlayer ? [] : [
+        ['Resources', `${player.availableResources ?? 0}/${piles.resources?.length ?? 0}`, 0],
+        ...(credits > 0 ? [['Credits', credits, 0] as [string, number, number]] : []),
+        ['Hand', handCount, Math.min(handCount, 3)],
+        ['Deck', deckCount, Math.min(deckCount, 1)],
     ];
 
     // ----------------Styles----------------//
@@ -91,6 +98,26 @@ const SeatStrip: React.FC<ISeatStripProps> = ({ playerId }) => {
             color: 'white',
             marginLeft: '0.25rem',
         },
+        count: {
+            display: 'flex',
+            alignItems: 'center',
+        },
+        cardBacks: {
+            display: 'flex',
+            marginRight: '0.3rem',
+        },
+        cardBack: {
+            width: '1.1rem',
+            height: '1.55rem',
+            borderRadius: '3px',
+            backgroundImage: `url(${cardbackPath})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            boxShadow: '0 0 3px rgba(0, 0, 0, 0.9)',
+            '& + &': {
+                marginLeft: '-0.65rem',
+            },
+        },
         discardButton: {
             cursor: 'pointer',
             borderRadius: '6px',
@@ -116,11 +143,16 @@ const SeatStrip: React.FC<ISeatStripProps> = ({ playerId }) => {
             ))}
             {!isConnectedPlayer && (
                 <Box sx={styles.counts}>
-                    {counts.map(([label, value]) => (
-                        <span key={label}>
+                    {counts.map(([label, value, cardBacks]) => (
+                        <Box component="span" key={label} sx={styles.count}>
+                            {cardBacks > 0 && (
+                                <Box component="span" sx={styles.cardBacks} data-testid={`twin-suns-cardbacks-${label.toLowerCase()}`} data-cardback={cardbackPath}>
+                                    {Array.from({ length: cardBacks }, (_, index) => <Box key={index} component="span" sx={styles.cardBack} />)}
+                                </Box>
+                            )}
                             {label}
                             <Box component="span" sx={styles.countValue} data-testid={`twin-suns-count-${label.toLowerCase()}`}>{value}</Box>
-                        </span>
+                        </Box>
                     ))}
                     <Box component="button" type="button" sx={{ ...styles.discardButton, font: 'inherit', color: 'inherit' }} onClick={toggleDiscard}>
                         Discard
