@@ -19,13 +19,18 @@ const UNIT_HEIGHT_RATIO = 1.25;
 // the largest a unit is drawn, in px, when its arena has room to spare
 const MAX_UNIT_WIDTH = 96;
 const GAP = 6;
+// the -1 / +1 buttons of a damage or healing distribution hang below each unit that can take some (CardValueAdjuster)
+const VALUE_ADJUSTER_HEIGHT = 34;
 
-/** The width of each of `count` units in a `width` x `height` box: the largest the best number of columns allows */
-export const unitWidthFor = (count: number, width: number, height: number): number => {
+/**
+ * The width of each of `count` units in a `width` x `height` box: the largest the best number of columns allows.
+ * `rowGap` is the space between rows, and below the last one (`spaceBelow`) is kept clear as well.
+ */
+export const unitWidthFor = (count: number, width: number, height: number, rowGap = GAP, spaceBelow = 0): number => {
     let best = 0;
     for (let columns = 1; columns <= Math.max(1, count); columns++) {
         const rows = Math.ceil(Math.max(1, count) / columns);
-        const fit = Math.min((width - (columns - 1) * GAP) / columns, ((height - (rows - 1) * GAP) / rows) / UNIT_HEIGHT_RATIO);
+        const fit = Math.min((width - (columns - 1) * GAP) / columns, ((height - spaceBelow - (rows - 1) * rowGap) / rows) / UNIT_HEIGHT_RATIO);
         best = Math.max(best, fit);
     }
     return Math.max(0, Math.min(MAX_UNIT_WIDTH, Math.floor(best)));
@@ -36,11 +41,17 @@ export const unitWidthFor = (count: number, width: number, height: number): numb
  * the arena is measured, and the units are laid out in whichever number of columns lets them be largest.
  */
 const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }) => {
-    const { gameState } = useGame();
+    const { gameState, distributionPromptData, getConnectedPlayerPrompt } = useGame();
     const units = unitsInArena(gameState, playerId, arena);
     const { ref, width, height } = useElementSize<HTMLDivElement>();
+    // while damage or healing is being distributed here, room is kept below each row for the buttons under its units,
+    // which the arena would otherwise cut off
+    const distributing = !!distributionPromptData && getConnectedPlayerPrompt()?.promptType === 'distributeAmongTargets'
+        && units.some((card: ICardData) => card.selectable);
+    const rowGap = distributing ? VALUE_ADJUSTER_HEIGHT : GAP;
+    const spaceBelow = distributing ? VALUE_ADJUSTER_HEIGHT : 0;
     // before the arena is measured (and where nothing is laid out, as in tests) the units are drawn at full size
-    const unitWidth = width > 0 && height > 0 ? unitWidthFor(units.length, width, height) : MAX_UNIT_WIDTH;
+    const unitWidth = width > 0 && height > 0 ? unitWidthFor(units.length, width, height, rowGap, spaceBelow) : MAX_UNIT_WIDTH;
 
     // ----------------Styles----------------//
     const styles = {
@@ -60,7 +71,10 @@ const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }
             height: '100%',
             display: 'flex',
             flexWrap: 'wrap',
-            gap: `${GAP}px`,
+            columnGap: `${GAP}px`,
+            rowGap: `${rowGap}px`,
+            paddingBottom: `${spaceBelow}px`,
+            boxSizing: 'border-box',
             justifyContent: 'center',
             alignContent: alignToBottom ? 'flex-end' : 'flex-start',
             overflow: 'hidden',

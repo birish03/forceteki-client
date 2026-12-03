@@ -27,6 +27,8 @@ export interface IPlayerCardTrayProps {
     trayPlayer: string;
     // the hand is drawn small, and a hovered card grows by this much over the board (the Twin Suns table)
     handHoverScale?: number;
+    // the counters nobody holds are shown above the action buttons (the Twin Suns table)
+    showUnclaimedCounters?: boolean;
 }
 
 export interface IOpponentCardTrayProps {

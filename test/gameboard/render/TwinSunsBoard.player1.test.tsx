@@ -3,6 +3,7 @@ import React from 'react';
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import TwinSunsBoard from '@/app/_components/Gameboard/TwinSunsBoard/TwinSunsBoard';
+import PlayerCardTray from '@/app/_components/Gameboard/PlayerCardTray/PlayerCardTray';
 import { s3ImageURL } from '@/app/_utils/s3Utils';
 import { findCard, leadersOnBoard, loadRenderCapture, renderGameState } from '../../helpers/gameState';
 
@@ -16,7 +17,8 @@ const unitsOf = (capture: any, playerId: string): any[] => [
 ].filter((card: any) => !card.parentCardId);
 
 const seatOf = (playerId: string) => screen.getByTestId(`twin-suns-seat-${playerId}`);
-const stripOf = (playerId: string) => screen.getByTestId(`twin-suns-strip-${playerId}`);
+const infoOf = (playerId: string) => screen.getByTestId(`twin-suns-info-${playerId}`);
+const follows = (earlier: Node, later: Node) => (earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 describe('The Twin Suns table, seen by player1', () => {
     it('seats player1 bottom left and the others clockwise in turn order', () => {
@@ -59,24 +61,39 @@ describe('The Twin Suns table, seen by player1', () => {
         }
     });
 
+    it('puts each player\'s details between their leaders and their base', () => {
+        const capture = state();
+        renderGameState(<TwinSunsBoard />, capture, 'player1');
+
+        for (const player of Object.values<any>(capture.players)) {
+            const info = infoOf(player.id);
+            const base = seatOf(player.id).querySelector(`[data-base-uuid="${player.base.uuid}"]`)!;
+            expect(follows(info, base), `${player.name}'s base after their details`).toBe(true);
+            for (const leader of player.leaders) {
+                const leaderCard = seatOf(player.id).querySelector(`[data-leader-uuid="${leader.uuid}"]`)!;
+                expect(follows(leaderCard, info), `${leader.name} before ${player.name}'s details`).toBe(true);
+            }
+        }
+    });
+
     it('shows each player\'s status: eliminated, counters held, whose turn it is, and an opponent\'s card counts', () => {
         renderGameState(<TwinSunsBoard />, state(), 'player1');
 
-        expect(within(stripOf('222')).getByText('Eliminated')).toBeTruthy();
-        expect(within(stripOf('333')).getByTestId('twin-suns-counter-plan')).toBeTruthy();
-        expect(within(stripOf('444')).getByText('Their turn')).toBeTruthy();
-        expect(within(stripOf('111')).getByTestId('twin-suns-counter-initiative')).toBeTruthy();
+        expect(within(infoOf('222')).getByText('Eliminated')).toBeTruthy();
+        expect(within(infoOf('333')).getByTestId('twin-suns-counter-plan')).toBeTruthy();
+        expect(within(infoOf('444')).getByText('Their turn')).toBeTruthy();
+        expect(within(infoOf('111')).getByTestId('twin-suns-counter-initiative')).toBeTruthy();
 
-        expect(within(stripOf('444')).getByTestId('twin-suns-count-hand').textContent).toBe('3');
-        expect(within(stripOf('333')).getByTestId('twin-suns-count-resources').textContent).toBe('4/4');
+        expect(within(infoOf('444')).getByTestId('twin-suns-count-hand').textContent).toBe('3');
+        expect(within(infoOf('333')).getByTestId('twin-suns-count-resources').textContent).toBe('4/4');
         // player1's own counts are in their tray
-        expect(within(stripOf('111')).queryByTestId('twin-suns-count-hand')).toBeNull();
+        expect(within(infoOf('111')).queryByTestId('twin-suns-count-hand')).toBeNull();
     });
 
     it('shows an opponent\'s hand and deck in the card back they chose, or in the default one', () => {
         const capture = state();
         renderGameState(<TwinSunsBoard />, capture, 'player1');
-        const cardBacks = (playerId: string, pile: 'hand' | 'deck') => within(stripOf(playerId)).getByTestId(`twin-suns-cardbacks-${pile}`);
+        const cardBacks = (playerId: string, pile: 'hand' | 'deck') => within(infoOf(playerId)).getByTestId(`twin-suns-cardbacks-${pile}`);
 
         expect(cardBacks('444', 'hand').dataset.cardback).toBe(capture.players['444'].user.cosmetics.cardback.path);
         expect(cardBacks('444', 'hand').children.length).toBe(3);
@@ -86,8 +103,8 @@ describe('The Twin Suns table, seen by player1', () => {
         expect(cardBacks('222', 'deck').dataset.cardback).toBe(s3ImageURL('game/swu-cardback.webp'));
     });
 
-    it('shows the counters nobody holds in the middle of the table', () => {
-        renderGameState(<TwinSunsBoard />, state(), 'player1');
+    it('shows the counters nobody holds in player1\'s tray', () => {
+        renderGameState(<PlayerCardTray trayPlayer="111" showUnclaimedCounters={true} />, state(), 'player1');
 
         const unclaimed = screen.getByTestId('twin-suns-unclaimed-counters');
         expect(within(unclaimed).getByText('Blast')).toBeTruthy();

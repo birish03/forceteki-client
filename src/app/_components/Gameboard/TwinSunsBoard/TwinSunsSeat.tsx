@@ -6,8 +6,8 @@ import { ICardData, LeaderBaseCardStyle } from '@/app/_components/_sharedcompone
 import OngoingEffectsPanel from '@/app/_components/Gameboard/_subcomponents/PlayerTray/OngoingEffectsPanel';
 import { cardsCapturedBy } from '@/app/_components/Gameboard/_subcomponents/arenaUnits';
 import SeatArena from './SeatArena';
-import SeatStrip from './SeatStrip';
-import { isLeftSeat, isTopSeat, leaderBaseCardScale, SeatPosition } from './twinSunsSeats';
+import SeatInfo from './SeatInfo';
+import { isFullWidthSeat, isLeftSeat, isTopSeat, leaderBaseCardScale, SeatPosition } from './twinSunsSeats';
 
 interface ITwinSunsSeatProps {
     playerId: string;
@@ -16,14 +16,17 @@ interface ITwinSunsSeatProps {
 
 /**
  * One player's quarter of the Twin Suns table. It faces the middle: the player's leaders and base sit beside the middle of
- * the table (the bases on the inner side, so the four bases are together in the centre), their space and ground arenas
- * further out, and their strip (name, counters, card counts) on the outer edge.
+ * the table (the bases on the inner side, so the four bases are together in the centre), with the player's name,
+ * counters and card counts between them, and their space and ground arenas further out, up to the outer edge. A seat
+ * the width of the table (the connected player's, with three players) has its leaders, details and base side by side
+ * in the middle.
  */
 const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
     const { gameState, connectedPlayer } = useGame();
     const player = gameState.players[playerId];
     const isTop = isTopSeat(position);
     const isLeft = isLeftSeat(position);
+    const isFullWidth = isFullWidthSeat(position);
     const isConnectedPlayer = playerId === connectedPlayer;
     const sideColor = isConnectedPlayer ? 'var(--initiative-blue)' : 'var(--initiative-red)';
     const isTheirTurn = !player.isEliminated && player.isActionPhaseActivePlayer === true;
@@ -62,10 +65,10 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
             flex: '0 0 25%',
             minHeight: 0,
             display: 'flex',
-            flexDirection: isLeft ? 'row' : 'row-reverse',
-            justifyContent: 'space-between',
+            flexDirection: isLeft || isFullWidth ? 'row' : 'row-reverse',
+            justifyContent: isFullWidth ? 'center' : 'space-between',
             alignItems: 'center',
-            gap: '0.5rem',
+            gap: isFullWidth ? '1.5rem' : '0.5rem',
         },
         leaders: {
             height: '100%',
@@ -90,7 +93,6 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
 
     return (
         <Box sx={styles.seat} role="region" aria-label={`${player.user?.username ?? player.name}'s seat`} data-testid={`twin-suns-seat-${playerId}`} data-seat-position={position}>
-            <SeatStrip playerId={playerId} />
             <Box sx={styles.arenas}>
                 <SeatArena playerId={playerId} arena="spaceArena" alignToBottom={isTop} />
                 <SeatArena playerId={playerId} arena="groundArena" alignToBottom={isTop} />
@@ -105,6 +107,7 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
                         </Box>
                     ))}
                 </Box>
+                <SeatInfo playerId={playerId} fullWidth={isFullWidth} />
                 {base && (
                     <Box sx={styles.landscapeCard}>
                         <Box sx={styles.landscapeCardInner}>
@@ -121,9 +124,10 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
             <OngoingEffectsPanel
                 trayPlayer={playerId}
                 hideWhenEmpty={true}
+                // in the corner of the arenas on the outer edge of the table
                 placement={{
-                    ...(isTop ? { top: '2.6rem' } : { bottom: '2.6rem' }),
-                    ...(isLeft ? { left: '0.5rem' } : { left: 'auto', right: '0.5rem' }),
+                    ...(isTop ? { top: '0.6rem' } : { bottom: '0.6rem' }),
+                    ...(isLeft ? { left: '0.6rem' } : { left: 'auto', right: '0.6rem' }),
                 }}
             />
         </Box>

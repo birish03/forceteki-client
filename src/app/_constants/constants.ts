@@ -19,6 +19,13 @@ export enum SwuGameFormat {
 export const getFormatPlayerCount = (format: SwuGameFormat | undefined): { min: number; max: number } =>
     (format === SwuGameFormat.TwinSuns ? { min: 3, max: 4 } : { min: 2, max: 2 });
 
+/** Whether a format's action phase has the Initiative, Plan and Blast counters to claim (Twin Suns, and Faux Suns, its 1v1) */
+export const formatUsesClaimCounters = (format: SwuGameFormat | undefined): boolean =>
+    format === SwuGameFormat.TwinSuns || format === SwuGameFormat.FauxSuns;
+
+/** The most extra HP the host of a private lobby may give every base (a house rule; the server checks it too) */
+export const MAX_EXTRA_BASE_HP = 50;
+
 export enum CardPool {
     Current = 'current',
     NextSet = 'nextSet',

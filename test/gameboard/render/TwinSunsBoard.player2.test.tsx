@@ -10,6 +10,6 @@ describe('The Twin Suns table, seen by the eliminated player2', () => {
 
         const positions = ['222', '333', '444', '111'].map((id) => screen.getByTestId(`twin-suns-seat-${id}`).dataset.seatPosition);
         expect(positions).toEqual(['bottomLeft', 'topLeft', 'topRight', 'bottomRight']);
-        expect(within(screen.getByTestId('twin-suns-strip-222')).getByText('Eliminated')).toBeTruthy();
+        expect(within(screen.getByTestId('twin-suns-info-222')).getByText('Eliminated')).toBeTruthy();
     });
 });

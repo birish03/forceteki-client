@@ -5,10 +5,10 @@ import TwinSunsBoard from '@/app/_components/Gameboard/TwinSunsBoard/TwinSunsBoa
 import { loadRenderCapture, renderGameState } from '../../helpers/gameState';
 
 describe('The three-player Twin Suns table, seen by player1', () => {
-    it('seats the three players clockwise and leaves the bottom right quarter empty', () => {
+    it('gives player1 the whole bottom row and the two opponents the top quarters, clockwise', () => {
         renderGameState(<TwinSunsBoard />, loadRenderCapture('twinSunsBoard3p', 'player1'), 'player1');
 
         const seats = screen.getAllByRole('region').map((seat) => seat.dataset.seatPosition);
-        expect(seats).toEqual(['bottomLeft', 'topLeft', 'topRight']);
+        expect(seats).toEqual(['bottom', 'topLeft', 'topRight']);
     });
 });

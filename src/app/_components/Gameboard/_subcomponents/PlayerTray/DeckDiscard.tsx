@@ -263,6 +263,8 @@ const DeckDiscard: React.FC<IDeckDiscardProps> = ({ trayPlayer, cardback }) => {
             <Box 
                 ref={deckRef} 
                 sx={styles.deck.deckCardStyle}
+                data-testid={`deck-${trayPlayer}`}
+                data-cardback={canSeeTopCard ? undefined : cardback}
                 onMouseEnter={canSeeTopCard ? handleDeckPreviewOpen : undefined}
                 onMouseLeave={canSeeTopCard ? handleDeckPreviewClose : undefined}
             >

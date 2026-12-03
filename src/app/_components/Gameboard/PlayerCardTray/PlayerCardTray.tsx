@@ -6,17 +6,21 @@ import Credits from '../_subcomponents/PlayerTray/Credits';
 import DeckDiscard from '../_subcomponents/PlayerTray/DeckDiscard';
 import CardActionTray from '../_subcomponents/PlayerTray/CardActionTray';
 import PlayerHand from '../_subcomponents/PlayerTray/PlayerHand';
+import UnclaimedCounters from '../TwinSunsBoard/UnclaimedCounters';
 import { IPlayerCardTrayProps } from '@/app/_components/Gameboard/GameboardTypes';
 import { useGame } from '@/app/_contexts/Game.context';
+import { useCosmetics } from '@/app/_contexts/CosmeticsContext';
 import { debugBorder } from '@/app/_utils/debug';
 import useScreenOrientation from '@/app/_utils/useScreenOrientation';
 
-const PlayerCardTray: React.FC<IPlayerCardTrayProps> = ({ trayPlayer, handHoverScale }) => {
+const PlayerCardTray: React.FC<IPlayerCardTrayProps> = ({ trayPlayer, handHoverScale, showUnclaimedCounters = false }) => {
     const { gameState, connectedPlayer, isSpectator } = useGame();
     const { isPortrait } = useScreenOrientation();
 
     const activePlayer = gameState.players[connectedPlayer].isActionPhaseActivePlayer;
-    const connectedUserCardbackPath = isSpectator ? undefined : gameState?.players[connectedPlayer].user?.cosmetics?.cardback?.path;
+    const { localImagesInUse } = useCosmetics();
+    // a card back the player uploaded is kept in their browser and shown to them alone
+    const connectedUserCardbackPath = isSpectator ? undefined : (localImagesInUse.cardback ?? gameState?.players[connectedPlayer].user?.cosmetics?.cardback?.path);
     const phase = gameState.phase;
 
     const styles = {
@@ -56,6 +60,21 @@ const PlayerCardTray: React.FC<IPlayerCardTrayProps> = ({ trayPlayer, handHoverS
                 sm: '0.75rem 1rem 0.75rem 0',
                 md: '1rem 2rem 1rem 0'
             },
+            // The unclaimed counters sit just above the buttons, so the column is a stack, with less room around it. In a
+            // short tray the buttons keep their size and the counters rise to the top edge.
+            ...(showUnclaimedCounters && {
+                flexDirection: 'column',
+                gap: '0.25rem',
+                padding: {
+                    xs: '0.25rem 0.5rem 0.25rem 0',
+                    sm: '0.25rem 1rem 0.5rem 0',
+                    md: '0.25rem 2rem 0.5rem 0'
+                },
+            }),
+        },
+        actionsUnderCounters: {
+            flex: '0 0 auto',
+            width: '100%',
         },
         playerHandWrapper: {
             width: '100%',
@@ -127,7 +146,16 @@ const PlayerCardTray: React.FC<IPlayerCardTrayProps> = ({ trayPlayer, handHoverS
                 size={{ xs: 3, md: 3 }}
                 sx={styles.rightColumnStyle}
             >
-                <CardActionTray />
+                {showUnclaimedCounters ? (
+                    <>
+                        <UnclaimedCounters />
+                        <Box sx={styles.actionsUnderCounters}>
+                            <CardActionTray />
+                        </Box>
+                    </>
+                ) : (
+                    <CardActionTray />
+                )}
             </Grid>
         </Grid>
     );

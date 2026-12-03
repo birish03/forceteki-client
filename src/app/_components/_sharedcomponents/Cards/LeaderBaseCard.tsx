@@ -10,7 +10,7 @@ import { CardImageMissingOverlay, cardImageFillSx } from './CardImageMissingOver
 import CardValueAdjuster from './CardValueAdjuster';
 import { DistributionEntry } from '@/app/_hooks/useDistributionPrompt';
 import { DamageCounterToken } from '@/app/_components/_sharedcomponents/_styledcomponents/damageCounterToken';
-import { CardScaleVariable, cardScaled } from '@/app/_components/_sharedcomponents/Cards/cardScale';
+import { CardScaleVariable, cardScaled, counterUnits } from '@/app/_components/_sharedcomponents/Cards/cardScale';
 import { useOngoingEffectHighlightSx } from '@/app/_contexts/OngoingEffectHighlight.context';
 import UpgradeStrip from '@/app/_components/_sharedcomponents/Cards/UpgradeStrip';
 import { PopoverConfig, usePreviewCardPopover } from '@/app/_components/_sharedcomponents/Cards/GameCard/cardHooks';
@@ -52,6 +52,8 @@ const LeaderBaseCard: React.FC<ILeaderBaseCardProps> = ({
     const { sendGameMessage, connectedPlayer, getConnectedPlayerPrompt, distributionPromptData, gameState, hoveredChatCard } = useGame();
     const locale = useCardImageLocale();
     const highlightSx = useOngoingEffectHighlightSx(card?.uuid);
+    // a private lobby's house rule adds this much HP to every base
+    const extraBaseHp: number = gameState?.houseRules?.extraBaseHp ?? 0;
     const isMobilePortrait = useMediaQuery('(orientation: portrait) and (max-width:932px)');
     const isConnectedPlayer = !!card && card.controllerId === connectedPlayer;
     const popoverConfig: PopoverConfig = isMobilePortrait ? {
@@ -323,6 +325,22 @@ const LeaderBaseCard: React.FC<ILeaderBaseCardProps> = ({
                 backgroundColor: 'rgba(3, 12, 19, 0.9)',
             },
         },
+        // the house rules' extra HP, which the card itself does not show
+        extraHpBadge: {
+            position: 'absolute',
+            left: '4%',
+            bottom: '6%',
+            px: '0.4em',
+            borderRadius: '0.5em',
+            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+            border: '1px solid rgba(255, 255, 255, 0.7)',
+            color: 'white',
+            fontWeight: 700,
+            fontSize: counterUnits(0.8),
+            lineHeight: 1.4,
+            whiteSpace: 'nowrap',
+            pointerEvents: 'none',
+        },
         defendIcon: {
             position: 'absolute',
             backgroundImage:  'url(/defending.svg)',
@@ -539,6 +557,15 @@ const LeaderBaseCard: React.FC<ILeaderBaseCardProps> = ({
                             />
                         }
                         {card.isDefender && <Box sx={styles.defendIcon}/>}
+                        {extraBaseHp > 0 && (
+                            <Box
+                                sx={styles.extraHpBadge}
+                                data-testid="extra-base-hp"
+                                aria-label={`House rule: ${extraBaseHp} extra HP`}
+                            >
+                                +{extraBaseHp} HP
+                            </Box>
+                        )}
                         <Box sx={styles.baseBlankIcon}/>
                     </>
                 )}

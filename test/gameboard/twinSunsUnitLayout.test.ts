@@ -23,4 +23,15 @@ describe('unitWidthFor', () => {
         const rows = Math.ceil(12 / columns);
         expect(rows * width * 1.25 + (rows - 1) * 6).toBeLessThanOrEqual(120);
     });
+
+    it('keeps room under every row for the buttons of a damage distribution', () => {
+        expect(unitWidthFor(2, 300, 110)).toBe(88);
+        // 34px under the one row: (110 - 34) / 1.25
+        expect(unitWidthFor(2, 300, 110, 34, 34)).toBe(60);
+
+        const width = unitWidthFor(12, 240, 200, 34, 34);
+        const columns = Math.floor((240 + 6) / (width + 6));
+        const rows = Math.ceil(12 / columns);
+        expect(rows * width * 1.25 + rows * 34).toBeLessThanOrEqual(200);
+    });
 });
