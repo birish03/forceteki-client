@@ -9,6 +9,7 @@ import PlayerHand from '../_subcomponents/PlayerTray/PlayerHand';
 import UnclaimedCounters from '../TwinSunsBoard/UnclaimedCounters';
 import { IPlayerCardTrayProps } from '@/app/_components/Gameboard/GameboardTypes';
 import { useGame } from '@/app/_contexts/Game.context';
+import { useCosmetics } from '@/app/_contexts/CosmeticsContext';
 import { debugBorder } from '@/app/_utils/debug';
 import useScreenOrientation from '@/app/_utils/useScreenOrientation';
 
@@ -17,7 +18,9 @@ const PlayerCardTray: React.FC<IPlayerCardTrayProps> = ({ trayPlayer, handHoverS
     const { isPortrait } = useScreenOrientation();
 
     const activePlayer = gameState.players[connectedPlayer].isActionPhaseActivePlayer;
-    const connectedUserCardbackPath = isSpectator ? undefined : gameState?.players[connectedPlayer].user?.cosmetics?.cardback?.path;
+    const { localImagesInUse } = useCosmetics();
+    // a card back the player uploaded is kept in their browser and shown to them alone
+    const connectedUserCardbackPath = isSpectator ? undefined : (localImagesInUse.cardback ?? gameState?.players[connectedPlayer].user?.cosmetics?.cardback?.path);
     const phase = gameState.phase;
 
     const styles = {

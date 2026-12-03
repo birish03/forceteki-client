@@ -4,6 +4,7 @@ import { useUser } from '@/app/_contexts/User.context';
 import { useEffect, useState } from 'react';
 import { savePreferencesGeneric } from '@/app/_utils/genericPreferenceFunctions';
 import CosmeticItem from '@/app/_components/_sharedcomponents/Preferences/_subComponents/CosmeticItem';
+import OwnImageItem from '@/app/_components/_sharedcomponents/Preferences/_subComponents/OwnImageItem';
 import { Accordion, AccordionSummary, AccordionDetails, Typography, Box, FormControlLabel, Checkbox, Link } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useCosmetics } from '@/app/_contexts/CosmeticsContext';
@@ -11,15 +12,20 @@ import { useGameOptional } from '@/app/_contexts/Game.context';
 import { ICosmeticsPreferences } from '@/app/_contexts/UserTypes';
 import { isSelfHosted } from '@/app/_utils/selfHosted';
 import { loadPreferencesFromLocalStorage } from '@/app/_utils/ServerAndLocalStorageUtils';
+import { LocalCosmeticType } from '@/app/_utils/localCosmetics';
 
 import { ICosmeticEntity } from '../Preferences.types';
 
 function CosmeticsTab() {
     const { user, updateUserPreferences } = useUser();
-    const { cosmetics, fetchCosmetics, isContributor } = useCosmetics();
+    const { cosmetics, fetchCosmetics, isContributor, localCosmetics, setLocalImageInUse } = useCosmetics();
     const game = useGameOptional();
     // a self-hosted server has no accounts: its players choose here too, and the choice is kept in their browser
     const choosesInBrowser = !user && isSelfHosted();
+    // there they can also upload their own card back and background, kept in their browser and seen by them alone
+    const ownImagesAllowed = isSelfHosted();
+    const usesOwnCardback = ownImagesAllowed && !!localCosmetics.cardback?.inUse;
+    const usesOwnBackground = ownImagesAllowed && !!localCosmetics.background?.inUse;
     const [selectedCardback, setSelectedCardback] = useState<string|null>(null);
     const [selectedBackground, setSelectedBackground] = useState<string|null>(null);
     // const [selectedPlaymat, setSelectedPlaymat] = useState<string|null>(null);
@@ -52,6 +58,7 @@ function CosmeticsTab() {
     };
 
     const onCardbackClick = async (is: string) => {
+        setLocalImageInUse(LocalCosmeticType.Cardback, false);
         try {
             const { updatedPreferences } = await savePreferencesGeneric(user, {
                 cosmetics: {
@@ -67,6 +74,7 @@ function CosmeticsTab() {
     }
 
     const onBackgroundClick = async (id: string) => {
+        setLocalImageInUse(LocalCosmeticType.Background, false);
         try {
             const { updatedPreferences } = await savePreferencesGeneric(user, {
                 cosmetics: {
@@ -78,6 +86,28 @@ function CosmeticsTab() {
             sendBrowserChoice(updatedPreferences.cosmetics);
         } catch (error) {
             console.error('Failed to save background preferences:', error);
+        }
+    }
+
+    // The player's own image is never sent anywhere: the server is told they chose nothing there, so everyone else sees
+    // the default card back.
+    const onOwnImageChosen = async (type: LocalCosmeticType) => {
+        setLocalImageInUse(type, true);
+        try {
+            const { updatedPreferences } = await savePreferencesGeneric(user, {
+                cosmetics: {
+                    ...user?.preferences.cosmetics,
+                    [type]: undefined
+                }
+            }, updateUserPreferences)
+            if (type === LocalCosmeticType.Cardback) {
+                setSelectedCardback('Default');
+            } else {
+                setSelectedBackground('Default');
+            }
+            sendBrowserChoice(updatedPreferences.cosmetics);
+        } catch (error) {
+            console.error('Failed to save the choice of an uploaded image:', error);
         }
     }
 
@@ -207,6 +237,11 @@ function CosmeticsTab() {
             fontSize: '1.1rem',
             fontWeight: 600,
         },
+        ownImageNote: {
+            color: '#8892b0',
+            fontSize: '0.9rem',
+            mb: '0.75rem',
+        },
     }
 
     return (
@@ -244,6 +279,12 @@ function CosmeticsTab() {
                         {!isSelfHosted() && (
                             <Typography>Submit a card sleeve request for your team on our <Link href='https://discord.com/channels/1220057752961814568/1444390668331126874' sx={{ color: '#00D4FF', pb: 1 }}>Discord Server</Link>.</Typography>
                         )}
+                        {ownImagesAllowed && (
+                            <Typography sx={styles.ownImageNote}>
+                                Everyone at the table sees the sleeve you choose here. An image of your own stays in this
+                                browser and only you see it: the others see the Default.
+                            </Typography>
+                        )}
                         <Grid sx={styles.functionContainer}>
                             {
                                 cosmetics.cardbacks.length > 0 && sortCosmeticsByTitle(filterSelectableCosmetics(cosmetics.cardbacks)).map((cardback) => (
@@ -253,10 +294,17 @@ function CosmeticsTab() {
                                         path={cardback.path}
                                         onClick={() => onCardbackClick(cardback.id)}
                                         title={cardback.title}
-                                        selected={selectedCardback === 'Default' ? cardback.title === 'Default' : selectedCardback === cardback.id}
+                                        selected={!usesOwnCardback && (selectedCardback === 'Default' ? cardback.title === 'Default' : selectedCardback === cardback.id)}
                                     />
                                 ))
                             }
+                            {ownImagesAllowed && (
+                                <OwnImageItem
+                                    type={LocalCosmeticType.Cardback}
+                                    selected={usesOwnCardback}
+                                    onChosen={() => onOwnImageChosen(LocalCosmeticType.Cardback)}
+                                />
+                            )}
                         </Grid>
                     </AccordionDetails>
                 </Accordion>
@@ -291,6 +339,12 @@ function CosmeticsTab() {
                             borderRadius: '3px',
                         },
                     }}>
+                        {ownImagesAllowed && (
+                            <Typography sx={styles.ownImageNote}>
+                                Your background is behind your own view of the table. An image of your own stays in this
+                                browser.
+                            </Typography>
+                        )}
                         <Grid sx={styles.functionContainer}>
                             {
                                 cosmetics.backgrounds.length > 0 && sortCosmeticsByTitle(filterSelectableCosmetics(cosmetics.backgrounds)).map((background) => (
@@ -300,10 +354,17 @@ function CosmeticsTab() {
                                         path={background.path}
                                         onClick={() => onBackgroundClick(background.id)}
                                         title={background.title}
-                                        selected={selectedBackground === 'Default' ? background.title === 'Default' : selectedBackground === background.id}
+                                        selected={!usesOwnBackground && (selectedBackground === 'Default' ? background.title === 'Default' : selectedBackground === background.id)}
                                     />
                                 ))
                             }
+                            {ownImagesAllowed && (
+                                <OwnImageItem
+                                    type={LocalCosmeticType.Background}
+                                    selected={usesOwnBackground}
+                                    onChosen={() => onOwnImageChosen(LocalCosmeticType.Background)}
+                                />
+                            )}
                         </Grid>
                     </AccordionDetails>
                 </Accordion>

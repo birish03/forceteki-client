@@ -7,6 +7,7 @@ import OpponentCardTray from '../_components/Gameboard/OpponentCardTray/Opponent
 import Board from '../_components/Gameboard/Board/Board';
 import PlayerCardTray from '../_components/Gameboard/PlayerCardTray/PlayerCardTray';
 import { useGame } from '../_contexts/Game.context';
+import { useCosmetics } from '../_contexts/CosmeticsContext';
 import PopupShell from '../_components/_sharedcomponents/Popup/Popup';
 import PreferencesComponent from '@/app/_components/_sharedcomponents/Preferences/PreferencesComponent';
 import { useRouter } from 'next/navigation';
@@ -28,6 +29,9 @@ const GameBoard = () => {
     const isMultiplayer = Object.keys(gameState?.players ?? {}).length > 2;
     const user = gameState?.players[connectedPlayer]?.user;
     const backgroundPath = (isSpectator ? undefined : user?.cosmetics?.background?.path) ?? s3ImageURL('ui/board-background-1.webp');
+    const { localImagesInUse } = useCosmetics();
+    // a background the player uploaded is kept in their browser and shown to them alone
+    const backgroundUrl = (!isSpectator && localImagesInUse.background) || `${backgroundPath}?v=2`;
     // const playMatsDisabled = isSpectator ? true : user?.cosmetics?.disablePlaymats ?? true;
     // const myPlaymatId = !playMatsDisabled ? user?.cosmetics?.playmat : 'none';
     // const myPlaymat = myPlaymatId && myPlaymatId !== 'none' ? getPlaymat(myPlaymatId) : null;
@@ -131,7 +135,7 @@ const GameBoard = () => {
             transition: 'padding-right 0.3s ease-in-out',
             height: '100dvh',
             position: 'relative',
-            backgroundImage: `url(${backgroundPath}?v=2)`,
+            backgroundImage: `url(${backgroundUrl})`,
             WebkitTouchCallout: 'none', /* Disables the long-press menu on iOS */
             WebkitUserSelect: 'none',   /* Prevents image selection */
             userSelect: 'none',
