@@ -19,6 +19,7 @@ import { Info } from '@mui/icons-material';
 import { useGame } from '@/app/_contexts/Game.context';
 import { ILobbyUserProps, IDeckSelectionCardProps } from '@/app/_components/Lobby/LobbyTypes';
 import LobbyReadyButtons from '@/app/_components/Lobby/_subcomponents/LobbyReadyButtons/LobbyReadyButtons';
+import HouseRulesSettings from '@/app/_components/Lobby/_subcomponents/HouseRulesSettings/HouseRulesSettings';
 import StyledTextField from '@/app/_components/_sharedcomponents/_styledcomponents/StyledTextField';
 import TestDeckButton from '@/app/_components/_sharedcomponents/TestDeckButton/TestDeckButton';
 import SegmentedControl from '@/app/_components/_sharedcomponents/SegmentedControl/SegmentedControl';
@@ -846,6 +847,7 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
                             </Box>
                         }
                     />
+                    <HouseRulesSettings disabled={!!disableSettings} />
                 </>
             )}
         </Card>

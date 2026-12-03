@@ -222,6 +222,7 @@ const GameBoard = () => {
                     <PlayerCardTray
                         trayPlayer={connectedPlayer}
                         handHoverScale={isMultiplayer ? 1.6 : undefined}
+                        showUnclaimedCounters={isMultiplayer}
                     />
                 </Box>
             </Box>

@@ -26,20 +26,33 @@ export enum ClaimCounter {
     Initiative = 'Initiative',
     Plan = 'Plan',
     Blast = 'Blast',
+    // added by a private lobby's house rules
+    Credit = 'Credit',
+    Restore = 'Restore',
 }
+
+/** The counters a game has: Initiative, Plan and Blast, and Credit and Restore when the house rules add them */
+export const countersInGame = (gameState: any): ClaimCounter[] => [
+    ClaimCounter.Initiative,
+    ClaimCounter.Plan,
+    ClaimCounter.Blast,
+    ...(gameState?.houseRules?.creditAndRestoreCounters ? [ClaimCounter.Credit, ClaimCounter.Restore] : []),
+];
 
 /** The counters a player holds (Twin Suns, CR 12.5). */
 export const heldCounters = (player: any): ClaimCounter[] => [
     player?.hasInitiative ? ClaimCounter.Initiative : null,
     player?.hasClaimedPlan ? ClaimCounter.Plan : null,
     player?.hasClaimedBlast ? ClaimCounter.Blast : null,
+    player?.hasClaimedCredit ? ClaimCounter.Credit : null,
+    player?.hasClaimedRestore ? ClaimCounter.Restore : null,
 ].filter((counter): counter is ClaimCounter => !!counter);
 
-/** The counters nobody holds: Plan and Blast before they are claimed each round, and the initiative after its holder is eliminated (CR 11.3.4). */
+/** The counters nobody holds: the others before they are claimed each round, and the initiative after its holder is eliminated (CR 11.3.4). */
 export const unclaimedCounters = (gameState: any): ClaimCounter[] => {
     const players: any[] = Object.values(gameState?.players ?? {});
     const held = new Set(players.flatMap(heldCounters));
-    return Object.values(ClaimCounter).filter((counter) => !held.has(counter));
+    return countersInGame(gameState).filter((counter) => !held.has(counter));
 };
 
 /**

@@ -60,8 +60,9 @@ interface IButtonsProps {
     disabled?: boolean;
 }
 
-// action window buttons for claiming a counter (Plan and Blast only exist in Faux Suns)
-const CLAIM_COUNTER_ARGS = ['claimInitiative', 'claimPlan', 'claimBlast'];
+// action window buttons for claiming a counter (Plan and Blast only exist in Twin Suns and Faux Suns, and Credit and
+// Restore only when a private lobby's house rules add them)
+const CLAIM_COUNTER_ARGS = ['claimInitiative', 'claimPlan', 'claimBlast', 'claimCredit', 'claimRestore'];
 
 // disabling certain actions briefly to avoid double clicks:
 // - for a resource prompt, we disable the "done" button. A player who confirms before their opponent then gets
@@ -114,7 +115,7 @@ const CardActionTray: React.FC = () => {
         return !!button.disabled;
     };
 
-    // In portrait or below desktopHD the claim buttons (up to three in Faux Suns) share one place in the tray: while more
+    // In portrait or below desktopHD the claim buttons (up to five in Faux Suns) share one place in the tray: while more
     // than one counter is unclaimed they collapse into a single Claim button that opens a menu of them, and the last one
     // left is shown on its own in that place. Large screens show every button in a row.
     const promptType: string = playerState.promptState.promptType;

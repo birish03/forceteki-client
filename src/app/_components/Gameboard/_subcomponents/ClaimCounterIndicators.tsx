@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
 import { useGame } from '@/app/_contexts/Game.context';
+import { ClaimCounter, countersInGame, heldCounters } from '@/app/_components/Gameboard/TwinSunsBoard/twinSunsSeats';
 
 /** Which side of the board a counter sits on: with the connected player, with the opponent, or unclaimed in between */
 type CounterSide = 'player' | 'opponent' | 'unclaimed';
@@ -37,23 +38,27 @@ const getClaimedSide = (playerClaimed: boolean, opponentClaimed: boolean): Count
 };
 
 /**
- * Faux Suns replacement for the board's Initiative indicator. Shows Initiative, Plan and Blast, each moved to the
- * side of the player who holds it and filled in if it was claimed this round. Plan and Blast reset every round, so
- * when unclaimed they wait in the middle; Initiative always stays with whoever claimed it last.
+ * Faux Suns replacement for the board's Initiative indicator. Shows Initiative, Plan and Blast (and the house rules'
+ * Credit and Restore), each moved to the side of the player who holds it and filled in if it was claimed this round.
+ * The others reset every round, so when unclaimed they wait in the middle; Initiative always stays with whoever
+ * claimed it last.
  */
 const ClaimCounterIndicators: React.FC<IClaimCounterIndicatorsProps> = ({ playerId, opponentId }) => {
     const { gameState } = useGame();
     const player = gameState.players[playerId];
     const opponent = gameState.players[opponentId];
 
-    const planSide = getClaimedSide(!!player?.hasClaimedPlan, !!opponent?.hasClaimedPlan);
-    const blastSide = getClaimedSide(!!player?.hasClaimedBlast, !!opponent?.hasClaimedBlast);
+    const playerCounters = heldCounters(player);
+    const opponentCounters = heldCounters(opponent);
 
-    const counters: IClaimCounter[] = [
-        { label: 'Initiative', side: player?.hasInitiative ? 'player' : 'opponent', claimedThisRound: !!gameState.initiativeClaimed },
-        { label: 'Plan', side: planSide, claimedThisRound: planSide !== 'unclaimed' },
-        { label: 'Blast', side: blastSide, claimedThisRound: blastSide !== 'unclaimed' },
-    ];
+    // the house rules' Credit and Restore join Plan and Blast, which are claimed afresh each round
+    const counters: IClaimCounter[] = countersInGame(gameState).map((counter): IClaimCounter => {
+        if (counter === ClaimCounter.Initiative) {
+            return { label: counter, side: player?.hasInitiative ? 'player' : 'opponent', claimedThisRound: !!gameState.initiativeClaimed };
+        }
+        const side = getClaimedSide(playerCounters.includes(counter), opponentCounters.includes(counter));
+        return { label: counter, side, claimedThisRound: side !== 'unclaimed' };
+    });
 
     const unclaimedCount = counters.filter((counter) => counter.side === 'unclaimed').length;
 
