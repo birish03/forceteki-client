@@ -7,7 +7,7 @@ import OngoingEffectsPanel from '@/app/_components/Gameboard/_subcomponents/Play
 import { cardsCapturedBy } from '@/app/_components/Gameboard/_subcomponents/arenaUnits';
 import SeatArena from './SeatArena';
 import SeatStrip from './SeatStrip';
-import { isLeftSeat, isTopSeat, leaderBaseCardScale, SeatPosition } from './twinSunsSeats';
+import { isFullWidthSeat, isLeftSeat, isTopSeat, leaderBaseCardScale, SeatPosition } from './twinSunsSeats';
 
 interface ITwinSunsSeatProps {
     playerId: string;
@@ -17,13 +17,15 @@ interface ITwinSunsSeatProps {
 /**
  * One player's quarter of the Twin Suns table. It faces the middle: the player's leaders and base sit beside the middle of
  * the table (the bases on the inner side, so the four bases are together in the centre), their space and ground arenas
- * further out, and their strip (name, counters, card counts) on the outer edge.
+ * further out, and their strip (name, counters, card counts) on the outer edge. A seat the width of the table (the
+ * connected player's, with three players) has its leaders and base side by side in the middle.
  */
 const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
     const { gameState, connectedPlayer } = useGame();
     const player = gameState.players[playerId];
     const isTop = isTopSeat(position);
     const isLeft = isLeftSeat(position);
+    const isFullWidth = isFullWidthSeat(position);
     const isConnectedPlayer = playerId === connectedPlayer;
     const sideColor = isConnectedPlayer ? 'var(--initiative-blue)' : 'var(--initiative-red)';
     const isTheirTurn = !player.isEliminated && player.isActionPhaseActivePlayer === true;
@@ -62,10 +64,10 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
             flex: '0 0 25%',
             minHeight: 0,
             display: 'flex',
-            flexDirection: isLeft ? 'row' : 'row-reverse',
-            justifyContent: 'space-between',
+            flexDirection: isLeft || isFullWidth ? 'row' : 'row-reverse',
+            justifyContent: isFullWidth ? 'center' : 'space-between',
             alignItems: 'center',
-            gap: '0.5rem',
+            gap: isFullWidth ? '2rem' : '0.5rem',
         },
         leaders: {
             height: '100%',

@@ -3,23 +3,26 @@ import { Box } from '@mui/material';
 import { useGame } from '@/app/_contexts/Game.context';
 import BoardPrompt from '@/app/_components/Gameboard/_subcomponents/BoardPrompt';
 import TwinSunsSeat from './TwinSunsSeat';
-import { SeatPosition, SeatsInTurnOrder, unclaimedCounters } from './twinSunsSeats';
+import { SeatPosition, seatPositionsFor, unclaimedCounters } from './twinSunsSeats';
 
 const gridAreas: Record<SeatPosition, string> = {
     [SeatPosition.TopLeft]: 'topLeft',
     [SeatPosition.TopRight]: 'topRight',
     [SeatPosition.BottomLeft]: 'bottomLeft',
     [SeatPosition.BottomRight]: 'bottomRight',
+    [SeatPosition.Bottom]: 'bottom',
 };
 
 /**
- * The Twin Suns (3-4 player) table, above the connected player's own tray. Every player has a quarter: the connected
- * player bottom left, then the others clockwise in turn order. All arenas, leaders and bases are in view at once, with
- * the bases together in the middle and the prompt between them. With three players the bottom right quarter is empty.
+ * The Twin Suns (3-4 player) table, above the connected player's own tray. With four players every player has a quarter:
+ * the connected player bottom left, then the others clockwise in turn order. With three, the connected player has the
+ * whole bottom row and the others the top quarters. All arenas, leaders and bases are in view at once, with the bases
+ * towards the middle and the prompt between them.
  */
 const TwinSunsBoard: React.FC = () => {
     const { gameState, connectedPlayer, getOpponents } = useGame();
     const seatedPlayers = [connectedPlayer, ...getOpponents(connectedPlayer)];
+    const seatPositions = seatPositionsFor(seatedPlayers.length);
     const unclaimed = unclaimedCounters(gameState);
 
     // ----------------Styles----------------//
@@ -31,7 +34,9 @@ const TwinSunsBoard: React.FC = () => {
             display: 'grid',
             gridTemplateColumns: '1fr 1fr',
             gridTemplateRows: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-            gridTemplateAreas: '"topLeft topRight" "middle middle" "bottomLeft bottomRight"',
+            gridTemplateAreas: seatPositions.includes(SeatPosition.Bottom)
+                ? '"topLeft topRight" "middle middle" "bottom bottom"'
+                : '"topLeft topRight" "middle middle" "bottomLeft bottomRight"',
             columnGap: '0.6rem',
             rowGap: '0.25rem',
         },
@@ -64,8 +69,8 @@ const TwinSunsBoard: React.FC = () => {
     return (
         <Box sx={styles.table} data-testid="twin-suns-table">
             {seatedPlayers.map((playerId, index) => (
-                <Box key={playerId} sx={{ gridArea: gridAreas[SeatsInTurnOrder[index]], minHeight: 0, minWidth: 0 }}>
-                    <TwinSunsSeat playerId={playerId} position={SeatsInTurnOrder[index]} />
+                <Box key={playerId} sx={{ gridArea: gridAreas[seatPositions[index]], minHeight: 0, minWidth: 0 }}>
+                    <TwinSunsSeat playerId={playerId} position={seatPositions[index]} />
                 </Box>
             ))}
             <Box sx={styles.middle}>

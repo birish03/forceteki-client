@@ -7,13 +7,20 @@ export enum SeatPosition {
     TopLeft = 'topLeft',
     TopRight = 'topRight',
     BottomRight = 'bottomRight',
+    // the whole bottom row: the connected player's seat at a three-player table, where nobody sits bottom right
+    Bottom = 'bottom',
 }
 
 /** Seats clockwise from the connected player (bottom left), so turns go round the table in turn order. */
 export const SeatsInTurnOrder = [SeatPosition.BottomLeft, SeatPosition.TopLeft, SeatPosition.TopRight, SeatPosition.BottomRight];
 
+/** The seat of each of `playerCount` players in turn order from the connected player: with three, theirs is the whole bottom row */
+export const seatPositionsFor = (playerCount: number): SeatPosition[] =>
+    (playerCount === 3 ? [SeatPosition.Bottom, SeatPosition.TopLeft, SeatPosition.TopRight] : SeatsInTurnOrder.slice(0, playerCount));
+
 export const isTopSeat = (position: SeatPosition) => position === SeatPosition.TopLeft || position === SeatPosition.TopRight;
 export const isLeftSeat = (position: SeatPosition) => position === SeatPosition.TopLeft || position === SeatPosition.BottomLeft;
+export const isFullWidthSeat = (position: SeatPosition) => position === SeatPosition.Bottom;
 
 export enum ClaimCounter {
     Initiative = 'Initiative',

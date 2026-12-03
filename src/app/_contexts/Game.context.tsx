@@ -536,6 +536,20 @@ export const GameStateProvider = ({
     const ownDistributionPrompt = useDistributionPrompt();
     const { distributionPromptData, setDistributionPrompt, clearDistributionPrompt } = distributionPrompt ?? ownDistributionPrompt;
 
+    // without GameProvider (tests and the board preview), a distribution prompt in the state is started here, as
+    // GameProvider starts its own from each incoming state
+    const ownPromptState = distributionPrompt ? null : gameState?.players?.[connectedPlayer]?.promptState;
+    const ownDistributeAmongTargets = ownPromptState?.promptType === 'distributeAmongTargets' ? ownPromptState.distributeAmongTargets : null;
+    const { initDistributionPrompt: initOwnDistributionPrompt, clearDistributionPrompt: clearOwnDistributionPrompt } = ownDistributionPrompt;
+    useEffect(() => {
+        if (ownDistributeAmongTargets) {
+            initOwnDistributionPrompt(ownDistributeAmongTargets);
+        } else {
+            clearOwnDistributionPrompt();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [ownDistributeAmongTargets]);
+
     const ongoingEffects: IOngoingEffectSummary[] = React.useMemo(
         () => gameState?.ongoingEffects ?? [],
         [gameState?.ongoingEffects],
