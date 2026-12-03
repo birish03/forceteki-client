@@ -1,5 +1,5 @@
 'use client';
-import { SiteName } from '@/app/_utils/selfHosted';
+import { isSelfHosted, SiteName } from '@/app/_utils/selfHosted';
 import { Box, Typography } from '@mui/material';
 import PreferencesComponent from '@/app/_components/_sharedcomponents/Preferences/PreferencesComponent';
 import React, { Suspense } from 'react';
@@ -55,7 +55,7 @@ const PreferencesInner: React.FC = () => {
             <PreferencesComponent
                 sidebarOpen={false}
                 isPreferenceOpen={true}
-                tabs={user ? ['general','gameOptions','soundOptions','cosmetics'] : ['general','gameOptions','soundOptions']}
+                tabs={user || isSelfHosted() ? ['general','gameOptions','soundOptions','cosmetics'] : ['general','gameOptions','soundOptions']}
                 variant={'homePage'}
                 initialTab={initialTab}
             />

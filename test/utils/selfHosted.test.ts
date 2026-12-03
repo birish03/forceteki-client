@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { checkNickname } from '@/app/_utils/selfHosted';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { anonymousIdentityFields, checkNickname } from '@/app/_utils/selfHosted';
 
 // The client's nickname check, which matches the engine's (AnonymousUser.normalizeNickname) apart from profanity
 describe('checkNickname', () => {
@@ -19,5 +19,30 @@ describe('checkNickname', () => {
 
     it('refuses other characters', () => {
         expect(checkNickname('<script>')).toHaveProperty('error');
+    });
+});
+
+// What an anonymous player's identity carries to the server: on a self-hosted server, their nickname and cosmetics choice
+describe('anonymousIdentityFields', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        localStorage.clear();
+    });
+
+    it('carries the stored nickname and the card back and background chosen in this browser, on a self-hosted server', () => {
+        vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true');
+        localStorage.setItem('nickname', 'Han');
+
+        expect(anonymousIdentityFields({ cardback: 'cardback-black-sleeves', background: 'background-chimera-playmat' })).toEqual({
+            nickname: 'Han',
+            cosmetics: { cardback: 'cardback-black-sleeves', background: 'background-chimera-playmat' },
+        });
+        expect(anonymousIdentityFields({})).toEqual({ nickname: 'Han' });
+    });
+
+    it('carries nothing on any other server', () => {
+        localStorage.setItem('nickname', 'Han');
+
+        expect(anonymousIdentityFields({ cardback: 'cardback-black-sleeves' })).toEqual({});
     });
 });

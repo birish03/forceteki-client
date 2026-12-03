@@ -12,6 +12,7 @@ import PreferencesComponent from '@/app/_components/_sharedcomponents/Preference
 import { useRouter } from 'next/navigation';
 import { Bo3SetEndedReason, GamesToWinMode, IBo3SetEndResult, MatchmakingType } from '@/app/_constants/constants';
 import { s3ImageURL } from '@/app/_utils/s3Utils';
+import { isSelfHosted } from '@/app/_utils/selfHosted';
 import TwinSunsBoard from '../_components/Gameboard/TwinSunsBoard/TwinSunsBoard';
 import EliminatedBanner from '../_components/Gameboard/_subcomponents/TwinSuns/EliminatedBanner';
 
@@ -73,9 +74,11 @@ const GameBoard = () => {
     // const winners = ['order66']
     // we set tabs
     // ['endGame','keyboardShortcuts','cardSleeves','gameOptions']
+    // a self-hosted server's players choose their card back and table here, as nobody has an account to save them with
+    const cosmeticsTabs = isSelfHosted() && !isSpectator ? ['cosmetics'] : [];
     const preferenceTabs = winners
-        ? ['endGame','soundOptions','gameOptions']
-        : ['currentGame','soundOptions','gameOptions'];
+        ? ['endGame','soundOptions','gameOptions', ...cosmeticsTabs]
+        : ['currentGame','soundOptions','gameOptions', ...cosmeticsTabs];
 
     // Get game number from winHistory for Bo3 mode
     const winHistory = lobbyState?.winHistory;

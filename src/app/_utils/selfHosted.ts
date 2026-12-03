@@ -1,3 +1,5 @@
+import type { ICosmeticsPreferences } from '@/app/_contexts/UserTypes';
+
 /**
  * A self-hosted server: a private server for a group of friends (the Twin Suns fork's HOSTING.md), built with
  * NEXT_PUBLIC_SELF_HOSTED=true. Nobody signs in; each player picks a nickname, kept in their browser.
@@ -46,11 +48,20 @@ export const storeNickname = (nickname: string): void => {
     }
 };
 
-/** What an anonymous player's identity carries on a self-hosted server: their nickname */
-export const nicknameFields = (): { nickname?: string } => {
+/**
+ * What an anonymous player's identity carries on a self-hosted server: their nickname, and the card back and background
+ * they chose (the ids kept in this browser's preferences, `cosmetics`). The server checks both.
+ */
+export const anonymousIdentityFields = (cosmetics?: ICosmeticsPreferences): { nickname?: string, cosmetics?: ICosmeticsPreferences } => {
     if (!isSelfHosted()) {
         return {};
     }
     const nickname = getStoredNickname();
-    return nickname ? { nickname } : {};
+    const chosen = cosmetics && (cosmetics.cardback || cosmetics.background)
+        ? { cardback: cosmetics.cardback, background: cosmetics.background }
+        : undefined;
+    return {
+        ...(nickname ? { nickname } : {}),
+        ...(chosen ? { cosmetics: chosen } : {}),
+    };
 };
