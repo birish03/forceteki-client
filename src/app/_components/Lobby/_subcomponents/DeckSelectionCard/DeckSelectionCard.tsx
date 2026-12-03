@@ -40,6 +40,7 @@ import {
 import { useUser } from '@/app/_contexts/User.context';
 import { GamesToWinMode, getFormatPlayerCount, IMatchConfiguration, SupportedDeckSources, SwuGameFormat } from '@/app/_constants/constants';
 import { useDeckErrors } from '@/app/_hooks/useDeckErrors';
+import { anotherPersonIsReady } from '@/app/_components/Lobby/_subcomponents/LobbyBotSeats/LobbyBotSeats';
 import { useDeckManagement } from '@/app/_hooks/useDeckManagement';
 
 const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
@@ -96,8 +97,8 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
     const [displayError, setDisplayError] = useState(false);
     const [blockError, setBlockError] = useState(false);
 
-    const opponentReady = opponentUser?.ready;
-    const disableSettings = !owner || readyStatus || opponentReady;
+    // settings lock once someone else is ready; a bot is always ready, so it locks nothing
+    const disableSettings = !owner || readyStatus || anotherPersonIsReady(lobbyState?.users, connectedPlayer);
 
     // ------------------------Additional functions------------------------//
     const handleChangeUndoSetting = async (checked: boolean) => {
@@ -790,7 +791,7 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
                             <Checkbox
                                 sx={styles.settingsCheckboxStyle}
                                 checked={requestUndo}
-                                disabled={!owner || readyStatus || opponentReady}
+                                disabled={disableSettings}
                                 onChange={(e: ChangeEvent<HTMLInputElement>, checked: boolean) => 
                                     handleChangeUndoSetting(checked)
                                 }
@@ -821,7 +822,7 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
                             <Checkbox
                                 sx={styles.settingsCheckboxStyle}
                                 checked={allowSpectators}
-                                disabled={!owner || readyStatus || opponentReady}
+                                disabled={disableSettings}
                                 onChange={(e: ChangeEvent<HTMLInputElement>, checked: boolean) => 
                                     handleChangeAllowSpectators(checked)
                                 }
