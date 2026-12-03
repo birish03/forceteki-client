@@ -37,7 +37,7 @@ import {
     saveDeckToServer
 } from '@/app/_utils/ServerAndLocalStorageUtils';
 import { useUser } from '@/app/_contexts/User.context';
-import { GamesToWinMode, IMatchConfiguration, SupportedDeckSources, SwuGameFormat } from '@/app/_constants/constants';
+import { GamesToWinMode, getFormatPlayerCount, IMatchConfiguration, SupportedDeckSources, SwuGameFormat } from '@/app/_constants/constants';
 import { useDeckErrors } from '@/app/_hooks/useDeckErrors';
 import { useDeckManagement } from '@/app/_hooks/useDeckManagement';
 
@@ -336,6 +336,11 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
             .catch(err => console.error('Failed to copy link', err));
     };
 
+    // the seats this format has that nobody has taken yet
+    const openSeats = lobbyState?.connectionLink
+        ? Math.max(getFormatPlayerCount(lobbyState?.gameFormat).max - (lobbyState?.users.length ?? 0), 0)
+        : 0;
+
     // ------------------------STYLES------------------------//
     const styles = {
         setUpCard: {
@@ -386,6 +391,13 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
         buttonStyle: {
             backgroundColor: '#292929',
             minWidth: '9rem',
+        },
+        openSeatsBox: {
+            mt: '1rem',
+        },
+        openSeatsText: {
+            color: '#fff',
+            textAlign: 'center',
         },
         initiativeCardStyle: {
             background: '#18325199',
@@ -548,6 +560,26 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
         </StyledTextField>
     );
 
+    const inviteLinkBox = (
+        <Box sx={styles.boxStyle}>
+            <TextField
+                fullWidth
+                sx={styles.textFieldStyle}
+                value={lobbyState ? lobbyState.connectionLink : ''}
+            />
+            <Tooltip
+                open={showTooltip}
+                title="Copied!"
+                arrow
+                placement="top"
+            >
+                <Button variant="contained" onClick={handleCopyLink} sx={styles.buttonStyle}>
+                    Copy Invite Link
+                </Button>
+            </Tooltip>
+        </Box>
+    );
+
     return (
         <Card sx={styles.initiativeCardStyle}>
             {!opponentUser ? (
@@ -558,23 +590,7 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
                             Waiting for an opponent to join
                         </Typography>
                     </Box>
-                    <Box sx={styles.boxStyle}>
-                        <TextField
-                            fullWidth
-                            sx={styles.textFieldStyle}
-                            value={lobbyState ? lobbyState.connectionLink : ''}
-                        />
-                        <Tooltip
-                            open={showTooltip}
-                            title="Copied!"
-                            arrow
-                            placement="top"
-                        >
-                            <Button variant="contained" onClick={handleCopyLink} sx={styles.buttonStyle}>
-                                Copy Invite Link
-                            </Button>
-                        </Tooltip>
-                    </Box>
+                    {inviteLinkBox}
                 </CardContent>
             ) : (
                 // If opponent is not null - show ready buttons
@@ -591,6 +607,15 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
                         blockError={blockError}
                         hasDeck={!!(connectedUser && connectedUser.deck)}
                     />
+                    {/* a table with more seats (Twin Suns) keeps the link until every seat is taken */}
+                    {openSeats > 0 && (
+                        <Box sx={styles.openSeatsBox}>
+                            <Typography variant="body2" sx={styles.openSeatsText}>
+                                {openSeats === 1 ? '1 seat is still open' : `${openSeats} seats are still open`}
+                            </Typography>
+                            {inviteLinkBox}
+                        </Box>
+                    )}
                 </>
             )}
 
