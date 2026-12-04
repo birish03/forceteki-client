@@ -48,6 +48,12 @@ export const PlayerTicketingChannelUrl = 'https://discord.com/channels/122005775
 /** Discord's help article on verifying the email address of a Discord account. */
 export const DiscordVerifyEmailHelpUrl = 'https://support.discord.com/hc/en-us/articles/213219267-Resending-Verification-Email';
 
+/** How well a bot plays: the strategy the server runs for it (forceteki's `BotStrategyName`) */
+export enum BotDifficulty {
+    Easy = 'random',
+    Normal = 'rules',
+}
+
 export enum GamesToWinMode {
     BestOfOne = 'bestOfOne',
     BestOfThree = 'bestOfThree',

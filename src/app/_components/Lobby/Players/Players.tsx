@@ -9,13 +9,22 @@ import { ICardData, LeaderBaseCardStyle } from '@/app/_components/_sharedcompone
 import { useSoundHandler } from '@/app/_hooks/useSoundHandler';
 import { useUser } from '@/app/_contexts/User.context';
 import { getFormatPlayerCount } from '@/app/_constants/constants';
+import {
+    AddBotControl,
+    addBotMessage,
+    BotSeatDetails,
+    canManageBots,
+    removeBotMessage,
+} from '@/app/_components/Lobby/_subcomponents/LobbyBotSeats/LobbyBotSeats';
 
 const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
     // ------------------------STYLES------------------------//
-    const { connectedPlayer, lobbyState } = useGame();
+    const { connectedPlayer, lobbyState, sendLobbyMessage } = useGame();
     const { user } = useUser();
     const connectedUser = lobbyState ? lobbyState.users.find((u: ILobbyUserProps) => u.id === connectedPlayer) : null;
-    const opponentUser = lobbyState ? lobbyState.users.find((u: ILobbyUserProps) => u.id !== connectedPlayer) : null;
+    // the sound is for a person joining, not for a bot the owner seats
+    const opponentUser = lobbyState ? lobbyState.users.find((u: ILobbyUserProps) => u.id !== connectedPlayer && !u.isBot) : null;
+    const showBotControls = canManageBots(lobbyState, connectedPlayer);
     // Use undefined as initial value to distinguish "not initialized" from "no opponent (null)"
     const previousOpponentIdRef = useRef<string | null | undefined>(undefined);
     const { playFoundOpponentSound } = useSoundHandler({ user });
@@ -151,6 +160,16 @@ const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
                     >
                         {slotUser ? slotUser.username : emptySeatTitle}
                     </Typography>
+                    {slotUser?.isBot && (
+                        <BotSeatDetails
+                            bot={slotUser}
+                            canRemove={showBotControls}
+                            onRemoveBot={(botId) => sendLobbyMessage(removeBotMessage(botId))}
+                        />
+                    )}
+                    {!slotUser && showBotControls && (
+                        <AddBotControl onAddBot={(difficulty) => sendLobbyMessage(addBotMessage(difficulty))} />
+                    )}
                     <Box sx={[leadersStyle, !!secondLeader && overlappingLeadersStyle]}>
                         <LeaderBaseCard
                             title={slotTitle}
