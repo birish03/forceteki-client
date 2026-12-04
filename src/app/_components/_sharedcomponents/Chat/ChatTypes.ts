@@ -1,3 +1,5 @@
+import type { ICardArt } from '../Cards/CardTypes';
+
 export enum ChatObjectType {
     Player = 'player',
     Card = 'card',
@@ -15,6 +17,7 @@ export interface IChatObject {
     };
     controllerId?: string;
     printedType?: string;
+    art?: ICardArt;
 }
 
 export interface IAlertMessage {

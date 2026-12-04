@@ -64,9 +64,20 @@ export interface ISoundPreferences {
     muteOpponentFoundSound?: boolean;
 }
 
+/** Which art a player's cards show, on a self-hosted server with the alternate arts (the server's `CardArtChoice`) */
+export enum CardArtChoice {
+    BestAvailable = 'best',
+    Random = 'random',
+    Standard = 'standard',
+}
+
+/** What the server gives a player who never chose */
+export const DefaultCardArtChoice = CardArtChoice.BestAvailable;
+
 export interface ICosmeticsPreferences {
     cardback?: string;
     background?: string;
+    cardArt?: CardArtChoice;
     // playmat?: string;
     // disablePlaymats?: boolean;
 }

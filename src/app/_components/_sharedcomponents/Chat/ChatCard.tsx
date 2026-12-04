@@ -44,7 +44,8 @@ const ChatCard: React.FC<IChatCardProps> = ({ chatObject, children }) => {
         const imageUrl = s3CardImageURL({
             setId: chatObject.setId!,
             type: isBaseCard ? 'base' : 'unit',
-            id: chatObject.id
+            id: chatObject.id,
+            art: chatObject.art,
         }, locale, CardStyle.Plain);
         setPreviewImage(`url(${imageUrl})`);
         hoveredChatCard.hover(chatObject.uuid);

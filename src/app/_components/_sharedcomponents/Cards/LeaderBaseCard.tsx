@@ -509,6 +509,7 @@ const LeaderBaseCard: React.FC<ILeaderBaseCardProps> = ({
                     cardId: card.setId ? `${card.setId.set}_${card.setId.number.toString().padStart(3, '0')}` : card.id,
                     cardSide: card.onStartingSide ? '0' : '1',
                     cardNotDeployed: !isDeployed,
+                    cardArt: card.art,
                 })}
             >
                 {!isDeployed && !artOnly && (

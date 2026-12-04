@@ -51,6 +51,12 @@ export const unitsInPlay = (state: any): any[] => Object.values(state.players).f
     ...player.cardPiles.spaceArena,
 ]).filter((card) => !card.parentCardId);
 
+/** Each player's units in play and then their base, in seat order: the cards the board draws as cards of their own. */
+export const unitsAndBaseByPlayer = (state: any): any[][] => Object.values(state.players).map((player: any) => [
+    ...[...player.cardPiles.groundArena, ...player.cardPiles.spaceArena].filter((card) => !card.parentCardId),
+    player.base,
+]);
+
 /** Each player's leader uuids, as the state lists them. */
 export const leadersByPlayer = (state: any): string[][] => Object.values(state.players)
     .map((player: any) => player.leaders.map((leader: any) => leader.uuid));
@@ -111,6 +117,11 @@ export const findCard = (uuid: string) => document.querySelector<HTMLElement>(`[
 /** The uuids of the leaders drawn in the board's middle column (a deployed leader is also drawn as a unit). */
 export const leadersOnBoard = () => Array.from(document.querySelectorAll<HTMLElement>('[data-leader-uuid]'))
     .map((element) => element.dataset.leaderUuid);
+
+/** The link of the image the board draws for a card in play, or for a leader or base (`data-leader-uuid`, `data-base-uuid`). */
+export const cardImageOf = (uuid: string) => (
+    findCard(uuid) ?? document.querySelector<HTMLElement>(`[data-leader-uuid="${uuid}"], [data-base-uuid="${uuid}"]`)
+)?.querySelector('img')?.getAttribute('src');
 
 export const clickCard = (uuid: string) => {
     const image = findCard(uuid)?.querySelector('img');
