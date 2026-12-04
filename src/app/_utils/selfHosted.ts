@@ -49,16 +49,16 @@ export const storeNickname = (nickname: string): void => {
 };
 
 /**
- * What an anonymous player's identity carries on a self-hosted server: their nickname, and the card back and background
- * they chose (the ids kept in this browser's preferences, `cosmetics`). The server checks both.
+ * What an anonymous player's identity carries on a self-hosted server: their nickname, and the card back, background and
+ * card art they chose (kept in this browser's preferences, `cosmetics`). The server checks them all.
  */
 export const anonymousIdentityFields = (cosmetics?: ICosmeticsPreferences): { nickname?: string, cosmetics?: ICosmeticsPreferences } => {
     if (!isSelfHosted()) {
         return {};
     }
     const nickname = getStoredNickname();
-    const chosen = cosmetics && (cosmetics.cardback || cosmetics.background)
-        ? { cardback: cosmetics.cardback, background: cosmetics.background }
+    const chosen = cosmetics && (cosmetics.cardback || cosmetics.background || cosmetics.cardArt)
+        ? { cardback: cosmetics.cardback, background: cosmetics.background, cardArt: cosmetics.cardArt }
         : undefined;
     return {
         ...(nickname ? { nickname } : {}),

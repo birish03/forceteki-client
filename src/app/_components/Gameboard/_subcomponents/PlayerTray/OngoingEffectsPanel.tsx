@@ -283,7 +283,7 @@ const OngoingEffectsPanel: React.FC<IOngoingEffectsPanelProps> = ({ trayPlayer, 
                 {effectGroups.map((group) => {
                     const source = group[0].source;
                     const imageUrl = s3CardImageURL(
-                        { setId: source.setId, type: source.type } as ICardData,
+                        { setId: source.setId, type: source.type, art: source.art } as ICardData,
                         locale,
                         CardStyle.Plain,
                     );

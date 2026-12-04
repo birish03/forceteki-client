@@ -773,6 +773,7 @@ export const loadPreferencesFromLocalStorage = (): IPreferences => {
                 cosmetics: {
                     cardback: preferences.cosmetics?.cardback,
                     background: preferences.cosmetics?.background,
+                    cardArt: preferences.cosmetics?.cardArt,
                     // playmat: preferences.cosmetics?.playmat,
                     // disablePlaymats: preferences.cosmetics?.disablePlaymats ?? false,
                 },

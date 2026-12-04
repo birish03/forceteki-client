@@ -533,7 +533,9 @@ const GameCard: React.FC<IGameCardProps> = ({
                     {...getCardPreviewProps({
                         cardUrl: s3CardImageURL({ ...card, setId: updatedCardId }, locale),
                         cardType: card.printedType,
-                        cardId: card.setId? card.setId.set+'_'+card.setId.number : card.id
+                        cardId: card.setId? card.setId.set+'_'+card.setId.number : card.id,
+                        // a clone shows the card it copies
+                        cardArt: card.clonedCardId ? undefined : card.art,
                     })}
                 >
                     <Box sx={styles.unimplementedAlert}></Box>

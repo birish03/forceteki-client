@@ -1,4 +1,4 @@
-import { CardStyle, ICardData } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
+import { CardStyle, ICardArt, ICardData } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
 import { Box, IconButton, Popover, PopoverOrigin, Typography } from '@mui/material';
 import { useGame } from '@/app/_contexts/Game.context';
 import { ZoneName } from '@/app/_constants/constants';
@@ -56,6 +56,8 @@ export type CardPreviewData = {
     cardSide?: '0' | '1';
     // tell if a leader hasn't been deployed
     cardNotDeployed?: boolean;
+    // the card's alternate art, if it has one, so a leader's flipped side shows it too
+    cardArt?: ICardArt;
 }
 
 /**
@@ -168,7 +170,7 @@ export const usePreviewCardPopover = (disabled: boolean, popoverConfig: PopoverC
         setAnchorElement(null);
         setPreviewImage(null);
     };
-    const getCardPreviewProps = ({ cardUrl, cardType, cardId, cardSide, cardNotDeployed }: CardPreviewData) => ({
+    const getCardPreviewProps = ({ cardUrl, cardType, cardId, cardSide, cardNotDeployed, cardArt }: CardPreviewData) => ({
         onMouseEnter: handlePreviewOpen,
         onMouseLeave: handlePreviewClose,
         'data-card-url': cardUrl,
@@ -176,6 +178,7 @@ export const usePreviewCardPopover = (disabled: boolean, popoverConfig: PopoverC
         'data-card-id': cardId,
         ...(cardNotDeployed ? { 'data-card-not-deployed': 'false' } : {}),
         ...(cardSide ? { 'data-card-side': cardSide } : {}),
+        ...(cardArt ? { 'data-card-art-root': cardArt.root, 'data-card-art-id': cardArt.id } : {}),
         ...longPressHandlers
     });
     const popover = disabled ? null : (

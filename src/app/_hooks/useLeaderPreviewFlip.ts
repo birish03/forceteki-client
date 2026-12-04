@@ -78,6 +78,11 @@ export function useLeaderCardFlipPreview(params: UseLeaderCardFlipPreviewParams)
 
         if (!isLeader) return;
 
+        // the leader's alternate art, if it has one (see CardPreviewData.cardArt): its sides are named as the standard ones
+        const artRoot = anchorElement.getAttribute('data-card-art-root');
+        const artId = anchorElement.getAttribute('data-card-art-id');
+        const art = artRoot && artId ? { root: artRoot, id: artId } : undefined;
+
         let frontURL, backURL;
 
         // Handle special cards like Chancellor Palpatine using startingSide
@@ -86,22 +91,26 @@ export function useLeaderCardFlipPreview(params: UseLeaderCardFlipPreviewParams)
                 id: cardId,
                 count: 0,
                 types: 'leader',
-                onStartingSide: startingSide
+                onStartingSide: startingSide,
+                art,
             }, locale, CardStyle.PlainLeader);
             backURL = s3CardImageURL({
                 id: cardId,
                 count: 0,
                 types: 'leader',
-                onStartingSide: !startingSide
+                onStartingSide: !startingSide,
+                art,
             }, locale, CardStyle.PlainLeader);
         } else {
             frontURL = s3CardImageURL({
                 id: cardId,
                 count: 0,
+                art,
             }, locale, frontCardStyle);
             backURL = s3CardImageURL({
                 id: cardId,
                 count: 0,
+                art,
             }, locale, backCardStyle);
         }
 

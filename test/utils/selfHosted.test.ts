@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CardArtChoice } from '@/app/_contexts/UserTypes';
+import { savePreferencesGeneric } from '@/app/_utils/genericPreferenceFunctions';
+import { loadPreferencesFromLocalStorage } from '@/app/_utils/ServerAndLocalStorageUtils';
 import { anonymousIdentityFields, checkNickname } from '@/app/_utils/selfHosted';
 
 // The client's nickname check, which matches the engine's (AnonymousUser.normalizeNickname) apart from profanity
@@ -38,6 +41,15 @@ describe('anonymousIdentityFields', () => {
             cosmetics: { cardback: 'cardback-black-sleeves', background: 'background-chimera-playmat' },
         });
         expect(anonymousIdentityFields({})).toEqual({ nickname: 'Han' });
+    });
+
+    it('carries the card art chosen in this browser, which counts as a choice on its own, and keeps it through a reload', async () => {
+        vi.stubEnv('NEXT_PUBLIC_SELF_HOSTED', 'true');
+
+        expect(anonymousIdentityFields({ cardArt: CardArtChoice.Random })).toEqual({ cosmetics: { cardArt: CardArtChoice.Random } });
+
+        await savePreferencesGeneric(null, { cosmetics: { cardArt: CardArtChoice.Standard } }, vi.fn());
+        expect(anonymousIdentityFields(loadPreferencesFromLocalStorage().cosmetics)).toEqual({ cosmetics: { cardArt: CardArtChoice.Standard } });
     });
 
     it('carries nothing on any other server', () => {

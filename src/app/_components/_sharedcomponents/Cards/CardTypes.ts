@@ -2,6 +2,7 @@ import { DeckSource } from '@/app/_utils/fetchDeckData';
 
 export interface IOngoingEffectSourceSummary {
     setId: ICardSetId;
+    art?: ICardArt;
     type?: string;
     controllerId: string;
     sourceZone?: string;
@@ -38,6 +39,15 @@ export enum CardType {
 }
 
 export type GameCardData = ICardData | IServerCardData | IOpponentHiddenCardData | IPromptDisplayCardData;
+
+/**
+ * The alternate art the server chose for a card, on a server that has them (a self-hosted server's alt arts). Its images
+ * are `<root>/<format>/<id><suffix>.webp` on the client's own site, named as the standard card images are.
+ */
+export interface ICardArt {
+    root: string;
+    id: string;
+}
 
 export interface IPreviewCard {
     id: string;
@@ -89,6 +99,7 @@ export interface ICardData {
     clonedCardId?: ICardSetId;
     clonedCardName?: string;
     blockedFromPlayReason?: string;
+    art?: ICardArt;
 }
 
 export interface IServerCardData {
@@ -103,6 +114,7 @@ export type ISetCode = {
     type: string;
     types?: string[];
     id: string;
+    art?: ICardArt;
 }
 
 export interface IOpponentHiddenCardData {
@@ -126,6 +138,7 @@ export interface IPromptDisplayCardData {
     selectionOrder: number;
     selectionState: 'viewOnly' | 'selectable' | 'unselectable' | 'selected' | 'invalid';
     setId: ICardSetId;
+    art?: ICardArt;
 }
 export interface IGameCardProps {
     card: ICardData;

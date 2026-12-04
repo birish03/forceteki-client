@@ -5,16 +5,35 @@ import { useEffect, useState } from 'react';
 import { savePreferencesGeneric } from '@/app/_utils/genericPreferenceFunctions';
 import CosmeticItem from '@/app/_components/_sharedcomponents/Preferences/_subComponents/CosmeticItem';
 import OwnImageItem from '@/app/_components/_sharedcomponents/Preferences/_subComponents/OwnImageItem';
-import { Accordion, AccordionSummary, AccordionDetails, Typography, Box, FormControlLabel, Checkbox, Link } from '@mui/material';
+import { Accordion, AccordionSummary, AccordionDetails, Typography, Box, FormControlLabel, Checkbox, Link, Radio, RadioGroup } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useCosmetics } from '@/app/_contexts/CosmeticsContext';
 import { useGameOptional } from '@/app/_contexts/Game.context';
-import { ICosmeticsPreferences } from '@/app/_contexts/UserTypes';
+import { CardArtChoice, DefaultCardArtChoice, ICosmeticsPreferences } from '@/app/_contexts/UserTypes';
 import { isSelfHosted } from '@/app/_utils/selfHosted';
 import { loadPreferencesFromLocalStorage } from '@/app/_utils/ServerAndLocalStorageUtils';
 import { LocalCosmeticType } from '@/app/_utils/localCosmetics';
 
 import { ICosmeticEntity } from '../Preferences.types';
+
+/** The card art choices, as the player reads them */
+const cardArtOptions: { choice: CardArtChoice, label: string, description: string }[] = [
+    {
+        choice: CardArtChoice.BestAvailable,
+        label: 'Best available',
+        description: 'Each card in its finest art: a leader\'s Showcase, another card\'s Prestige, or else its Hyperspace art.',
+    },
+    {
+        choice: CardArtChoice.Random,
+        label: 'Random alt',
+        description: 'Each copy in one of its arts at random, Weekly Play and other promos included, or in its standard art.',
+    },
+    {
+        choice: CardArtChoice.Standard,
+        label: 'Standard',
+        description: 'Every card in its standard art.',
+    },
+];
 
 function CosmeticsTab() {
     const { user, updateUserPreferences } = useUser();
@@ -28,6 +47,7 @@ function CosmeticsTab() {
     const usesOwnBackground = ownImagesAllowed && !!localCosmetics.background?.inUse;
     const [selectedCardback, setSelectedCardback] = useState<string|null>(null);
     const [selectedBackground, setSelectedBackground] = useState<string|null>(null);
+    const [selectedCardArt, setSelectedCardArt] = useState<CardArtChoice>(DefaultCardArtChoice);
     // const [selectedPlaymat, setSelectedPlaymat] = useState<string|null>(null);
     // const [disablePlaymats, setDisablePlaymats] = useState<boolean>(false);
     const [expandedAccordion, setExpandedAccordion] = useState<string>('cardbacks'); // Default to cardbacks expanded
@@ -38,6 +58,7 @@ function CosmeticsTab() {
         if (cosmetics) {
             setSelectedCardback(cosmetics.cardback ?? 'Default');
             setSelectedBackground(cosmetics.background ?? 'Default');
+            setSelectedCardArt(cosmetics.cardArt ?? DefaultCardArtChoice);
 
             /* setSelectedPlaymat(cosmetics.playmat ?? 'none');
             setDisablePlaymats(cosmetics.disablePlaymats ?? false);*/
@@ -53,7 +74,7 @@ function CosmeticsTab() {
     // in a game or lobby, a browser-kept choice is also sent to the server, which shows it to the table at once
     const sendBrowserChoice = (chosen?: ICosmeticsPreferences) => {
         if (choosesInBrowser && game) {
-            game.sendLobbyMessage(['setCosmetics', { cardback: chosen?.cardback, background: chosen?.background }]);
+            game.sendLobbyMessage(['setCosmetics', { cardback: chosen?.cardback, background: chosen?.background, cardArt: chosen?.cardArt }]);
         }
     };
 
@@ -86,6 +107,22 @@ function CosmeticsTab() {
             sendBrowserChoice(updatedPreferences.cosmetics);
         } catch (error) {
             console.error('Failed to save background preferences:', error);
+        }
+    }
+
+    // a card's art is picked when its deck is loaded, so a new choice is for the next game
+    const onCardArtChange = async (choice: CardArtChoice) => {
+        try {
+            const { updatedPreferences } = await savePreferencesGeneric(user, {
+                cosmetics: {
+                    ...user?.preferences.cosmetics,
+                    cardArt: choice
+                }
+            }, updateUserPreferences)
+            setSelectedCardArt(choice);
+            sendBrowserChoice(updatedPreferences.cosmetics);
+        } catch (error) {
+            console.error('Failed to save the card art choice:', error);
         }
     }
 
@@ -242,6 +279,25 @@ function CosmeticsTab() {
             fontSize: '0.9rem',
             mb: '0.75rem',
         },
+        cardArtOption: {
+            alignItems: 'flex-start',
+            mb: '0.5rem',
+        },
+        cardArtRadio: {
+            color: '#ECEFF4',
+            pt: '0.2rem',
+            '&.Mui-checked': {
+                color: '#00D4FF',
+            },
+        },
+        cardArtLabel: {
+            color: '#ECEFF4',
+            fontWeight: 600,
+        },
+        cardArtDescription: {
+            color: '#8892b0',
+            fontSize: '0.9rem',
+        },
     }
 
     return (
@@ -369,6 +425,50 @@ function CosmeticsTab() {
                     </AccordionDetails>
                 </Accordion>
             </Box>
+            {choosesInBrowser && (
+                <Box sx={styles.accordionContainer}>
+                    <Accordion
+                        sx={styles.accordionStyle}
+                        expanded={expandedAccordion === 'cardArt'}
+                        onChange={handleAccordionChange('cardArt')}
+                    >
+                        <AccordionSummary
+                            expandIcon={<ExpandMoreIcon sx={{ color: '#ECEFF4' }} />}
+                            sx={styles.accordionSummaryStyle}
+                        >
+                            <Typography sx={styles.sectionTitle}>
+                                Card Art
+                            </Typography>
+                        </AccordionSummary>
+                        <AccordionDetails sx={styles.accordionDetailsStyle}>
+                            <Typography sx={styles.ownImageNote}>
+                                Everyone at the table sees your cards in the art you choose here. A change is for your next
+                                game. The alternate arts are in English only.
+                            </Typography>
+                            <RadioGroup
+                                aria-label="Card art"
+                                value={selectedCardArt}
+                                onChange={(event) => onCardArtChange(event.target.value as CardArtChoice)}
+                            >
+                                {cardArtOptions.map(({ choice, label, description }) => (
+                                    <FormControlLabel
+                                        key={choice}
+                                        value={choice}
+                                        control={<Radio sx={styles.cardArtRadio} />}
+                                        sx={styles.cardArtOption}
+                                        label={
+                                            <Box>
+                                                <Typography sx={styles.cardArtLabel}>{label}</Typography>
+                                                <Typography sx={styles.cardArtDescription}>{description}</Typography>
+                                            </Box>
+                                        }
+                                    />
+                                ))}
+                            </RadioGroup>
+                        </AccordionDetails>
+                    </Accordion>
+                </Box>
+            )}
             {/* <Box sx={styles.accordionContainer}>
                 <Accordion
                     sx={styles.accordionStyle}

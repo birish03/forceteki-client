@@ -1,5 +1,6 @@
 import {
     ICardData,
+    ICardArt,
     IServerCardData,
     ISetCode,
     CardStyle,
@@ -100,6 +101,17 @@ export function getSuggestedCardLocaleFromBrowser(): SuggestableCardLocale | und
     return undefined;
 }
 
+/**
+ * The alternate art a card shows, if the server chose one for it: none for a clone, whose image is the card it copies.
+ * The art's images are English only, so it is shown whatever the image locale.
+ */
+const cardArtOf = (card: ICardData | ISetCode | IServerCardData | IPreviewCard): ICardArt | undefined => {
+    if (!('art' in card) || !card.art || ('clonedCardId' in card && card.clonedCardId)) {
+        return undefined;
+    }
+    return card.art;
+};
+
 export function s3CardImageURL(
     card: ICardData | ISetCode | IServerCardData | IPreviewCard,
     locale: CardImageLocale,
@@ -120,6 +132,22 @@ export function s3CardImageURL(
     }
     const format = cardStyle === CardStyle.InPlay ? 'truncated' : 'standard';
 
+    // which side of a leader: '-base' for its leader side, and '2' after it for the side it was flipped to
+    let leaderSide = '';
+    if ((isGameCard(card) && cardType === 'leader' && (card.zone === 'base')) ||
+        (cardStyle === CardStyle.PlainLeader)) {
+        leaderSide += '-base';
+    }
+    if (cardType === 'leader' && 'onStartingSide' in card && !card.onStartingSide) {
+        leaderSide += '2';
+    }
+
+    // an alternate art's images are on the client's own site, named as the standard ones, tokens included
+    const art = cardArtOf(card);
+    if (art) {
+        return `${art.root}/${format}/${art.id}${leaderSide}.webp`;
+    }
+
     // Game/preview/set-coded cards carry a numeric engine `id` alongside
     // their `setId`, so the shape-based fallback is only safe for cards
     // that have no `setId` (e.g. deck-builder rows of shape `{ id, count }`
@@ -130,15 +158,7 @@ export function s3CardImageURL(
         return s3ImageURL(`cards/_tokens/${locale}/${format}/${card.id}.webp?v=${CARD_IMAGE_CACHE_VERSION}`);
     }
 
-    let cardNumber = setId.number.toString().padStart(3, '0')
-
-    if ((isGameCard(card) && cardType === 'leader' && (card.zone === 'base')) ||
-        (cardStyle === CardStyle.PlainLeader)) {
-        cardNumber += '-base';
-    }
-    if (cardType === 'leader' && 'onStartingSide' in card && !card.onStartingSide) {
-        cardNumber += '2';
-    }
+    const cardNumber = setId.number.toString().padStart(3, '0') + leaderSide;
 
     return s3ImageURL(`cards/${setId.set}/${locale}/${format}/large/${cardNumber}.webp?v=${CARD_IMAGE_CACHE_VERSION}`);
 };

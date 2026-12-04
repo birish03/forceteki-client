@@ -11,6 +11,7 @@ export type PopupSourceCard = {
     uuid: string;
     name: string;
     setId?: Partial<ICardData['setId']>;
+    art?: ICardData['art'];
     type: string;
     printedType?: string;
 };
