@@ -1,4 +1,5 @@
 import { IServerCardData } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
+import { BotDifficulty } from '@/app/_constants/constants';
 
 export interface IPlayersProps {
     isLobbyView?: boolean;
@@ -29,4 +30,10 @@ export interface ILobbyUserProps {
     username: string;
     ready: boolean;
     deck: ILobbyDeckData;
+
+    /** A bot the lobby's owner seated (on a server with bots): it has no client, and is always ready */
+    isBot?: boolean;
+
+    /** How well the bot plays, if this is a bot (`BotDifficulty`) */
+    botStrategy?: BotDifficulty;
 }
