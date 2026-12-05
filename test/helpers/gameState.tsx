@@ -18,7 +18,7 @@ import { OngoingEffectHighlightProvider } from '@/app/_contexts/OngoingEffectHig
 import { TimerVisibilityProvider } from '@/app/_contexts/TimerVisibility.context';
 import { GameStateProvider, type IGameContextType } from '@/app/_contexts/Game.context';
 
-export type Participant = 'player1' | 'player2' | 'spectator';
+export type Participant = 'player1' | 'player2' | 'player3' | 'spectator';
 
 export interface IControlStep {
     participant: Participant;
@@ -71,7 +71,14 @@ export const withSpectatorSummary = (state: any, count: number): any => ({ ...st
 const seatOf = (state: any, participant: Participant) => {
     const playerIds = Object.keys(state.players);
     // a spectator watches from the first player's seat
-    return participant === 'player2' ? playerIds[1] : playerIds[0];
+    switch (participant) {
+        case 'player2':
+            return playerIds[1];
+        case 'player3':
+            return playerIds[2];
+        default:
+            return playerIds[0];
+    }
 };
 
 /**

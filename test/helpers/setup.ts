@@ -17,5 +17,7 @@ window.matchMedia ??= (query: string) => ({
     removeEventListener: () => {},
     dispatchEvent: () => false,
 });
+// nor any scrolling: the chat scrolls to its latest message
+Element.prototype.scrollTo ??= function () {};
 
 afterEach(cleanup);
