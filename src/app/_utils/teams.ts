@@ -13,6 +13,14 @@ export const teamOf = (gameState: any, playerId: string): string[] =>
 export const areTeammates = (gameState: any, playerId: string, otherPlayerId: string): boolean =>
     playerId !== otherPlayerId && teamOf(gameState, playerId).includes(otherPlayerId);
 
+/** Whether `playerId` is on the side of the player the table is seen from: that player, or in 2v2 their teammate */
+export const isOnSideOf = (gameState: any, viewerId: string, playerId: string): boolean =>
+    playerId === viewerId || areTeammates(gameState, viewerId, playerId);
+
+/** The colour of `playerId`'s side, as the player the table is seen from sees it: blue for their own side, red for the other */
+export const sideColorOf = (gameState: any, viewerId: string, playerId: string): string =>
+    isOnSideOf(gameState, viewerId, playerId) ? 'var(--initiative-blue)' : 'var(--initiative-red)';
+
 /** The number of `playerId`'s team, 1 or 2, as the lobby named it, or null in a game without teams */
 export const teamNumberOf = (gameState: any, playerId: string): number | null => {
     const index = (gameState?.teams as string[][] | undefined)?.findIndex((team) => team.includes(playerId)) ?? -1;

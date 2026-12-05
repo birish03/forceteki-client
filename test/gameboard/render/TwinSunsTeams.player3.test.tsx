@@ -68,13 +68,16 @@ describe('The 2v2 Twin Suns table, seen by player3', () => {
         expect(sent.mock.calls).toEqual([[['chat', 'good luck all']], [['teamChat', 'take the left base']]]);
     });
 
-    it('shows the team\'s messages in the team chat', () => {
-        // the captures leave chat out, so this adds a message to the team chat the server sends
-        const capture = { ...state(), teamChat: [{ date: '2026-12-05T00:00:00.000Z', message: [{ name: 'player1', email: null }, ': ', 'take the left base'] }] };
+    it('shows the team\'s messages in the team chat, the teammate\'s in player3\'s colour', () => {
+        // the captures leave chat out, so this adds player1's message to the team chat, as the server's GameChat records it
+        const fromPlayer1 = [{ name: 'player1', id: '111', type: 'playerChat' }, ' take the left base'];
+        const capture = { ...state(), teamChat: [{ date: '2026-12-05T00:00:00.000Z', message: fromPlayer1 }] };
         renderChat(capture);
 
         expect(screen.queryByText(/take the left base/)).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: 'Team' }));
+
         expect(screen.getByText(/take the left base/)).toBeTruthy();
+        expect(screen.getByText('player1').style.color).toBe('var(--initiative-blue)');
     });
 });

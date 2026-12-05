@@ -27,6 +27,7 @@ import { ChatDisabledReason, IChatDisabledInfo } from '@/app/_contexts/UserTypes
 import { ILobbyUserProps } from '../../Lobby/LobbyTypes';
 import { MatchmakingType } from '@/app/_constants/constants';
 import RichText from '../RichText/RichText';
+import { sideColorOf } from '@/app/_utils/teams';
 
 const Chat: React.FC<IChatProps> = ({
     chatHistory,
@@ -39,7 +40,7 @@ const Chat: React.FC<IChatProps> = ({
     unreadDividerIndex = null,
     onMessagesRead,
 }) => {
-    const { lobbyState, connectedPlayer, isSpectator, getOpponent, isAnonymousPlayer, hasChatDisabled } = useGame();
+    const { gameState, lobbyState, connectedPlayer, isSpectator, getOpponent, isAnonymousPlayer, hasChatDisabled } = useGame();
     const chatBoxRef = useRef<HTMLDivElement | null>(null);
     const hasScrolledInitiallyRef = useRef(false);
     const lastScrollTopRef = useRef(0);
@@ -104,9 +105,8 @@ const Chat: React.FC<IChatProps> = ({
         }
     };
 
-    const getPlayerColor = (playerId: string, connectedPlayer: string): string => {
-        return playerId === connectedPlayer ? 'var(--initiative-blue)' : 'var(--initiative-red)';
-    };
+    // in 2v2 the teammate is on the connected player's side, in blue
+    const getPlayerColor = (playerId: string, connectedPlayer: string): string => sideColorOf(gameState, connectedPlayer, playerId);
 
     const isPrivateLobby = lobbyState?.gameType === MatchmakingType.PrivateLobby;
     const didCurrentUserMuteChat = lobbyState?.userWhoMutedChat === connectedPlayer;

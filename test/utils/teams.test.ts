@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areTeammates, teamNumberOf, teamOf, winnersAreOneTeam } from '@/app/_utils/teams';
+import { areTeammates, sideColorOf, teamNumberOf, teamOf, winnersAreOneTeam } from '@/app/_utils/teams';
 
 // 2v2 Twin Suns: the game state's `teams` lists each team's player ids (Team 1 first), and is absent without teams
 describe('Teams in a game state', () => {
@@ -15,6 +15,13 @@ describe('Teams in a game state', () => {
 
         expect(teamOf(freeForAll, 'c')).toEqual(['c']);
         expect(areTeammates(freeForAll, 'a', 'c')).toBe(false);
+    });
+
+    it('colour the teammate as the viewer\'s own side, and only the enemies as the other', () => {
+        expect(sideColorOf(teamGame, 'a', 'a')).toBe('var(--initiative-blue)');
+        expect(sideColorOf(teamGame, 'a', 'c')).toBe('var(--initiative-blue)');
+        expect(sideColorOf(teamGame, 'a', 'b')).toBe('var(--initiative-red)');
+        expect(sideColorOf(freeForAll, 'a', 'c')).toBe('var(--initiative-red)');
     });
 
     it('number the teams as the lobby did', () => {

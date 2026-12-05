@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box } from '@mui/material';
 import { useGame } from '@/app/_contexts/Game.context';
+import { sideColorOf } from '@/app/_utils/teams';
 import LeaderBaseCard from '@/app/_components/_sharedcomponents/Cards/LeaderBaseCard';
 import { ICardData, LeaderBaseCardStyle } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
 import OngoingEffectsPanel from '@/app/_components/Gameboard/_subcomponents/PlayerTray/OngoingEffectsPanel';
@@ -27,8 +28,8 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
     const isTop = isTopSeat(position);
     const isLeft = isLeftSeat(position);
     const isFullWidth = isFullWidthSeat(position);
-    const isConnectedPlayer = playerId === connectedPlayer;
-    const sideColor = isConnectedPlayer ? 'var(--initiative-blue)' : 'var(--initiative-red)';
+    // in 2v2 the teammate's seat is on the connected player's side
+    const sideColor = sideColorOf(gameState, connectedPlayer, playerId);
     const isTheirTurn = !player.isEliminated && player.isActionPhaseActivePlayer === true;
 
     const leaders: ICardData[] = player.leaders ?? [];

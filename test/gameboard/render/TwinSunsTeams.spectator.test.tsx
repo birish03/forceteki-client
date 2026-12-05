@@ -16,7 +16,7 @@ describe('The 2v2 Twin Suns table, seen by a spectator', () => {
 
         expect(capture.teams).toEqual([['player-1', 'player-3'], ['player-2', 'player-4']]);
         for (const [playerId, team] of [['player-1', 'Team 1'], ['player-2', 'Team 2'], ['player-3', 'Team 1'], ['player-4', 'Team 2']]) {
-            expect(within(infoOf(playerId)).getByTestId('twin-suns-team').textContent, playerId).toBe(team);
+            expect(within(infoOf(playerId)).getByTestId('twin-suns-team').getAttribute('aria-label'), playerId).toBe(team);
         }
         expect(screen.queryByTestId('twin-suns-teammate')).toBeNull();
     });

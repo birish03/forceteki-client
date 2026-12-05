@@ -32,7 +32,7 @@ describe('The 2v2 Twin Suns table, seen by player1', () => {
     it('marks player3 as player1\'s teammate, and neither enemy', () => {
         renderGameState(<TwinSunsBoard />, state(), 'player1');
 
-        expect(within(infoOf('333')).getByTestId('twin-suns-teammate').textContent).toBe('Teammate');
+        expect(within(infoOf('333')).getByTestId('twin-suns-teammate').getAttribute('aria-label')).toBe('Teammate');
         for (const enemy of ['222', '444']) {
             expect(within(infoOf(enemy)).queryByTestId('twin-suns-teammate'), enemy).toBeNull();
         }

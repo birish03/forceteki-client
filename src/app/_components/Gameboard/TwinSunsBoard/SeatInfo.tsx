@@ -1,9 +1,10 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
+import { Groups } from '@mui/icons-material';
 import { useGame } from '@/app/_contexts/Game.context';
 import { ICardData } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
 import { useDiscardPilePopup, usePilePopup } from '@/app/_hooks/useDiscardPilePopup';
-import { areTeammates, teamNumberOf } from '@/app/_utils/teams';
+import { areTeammates, sideColorOf, teamNumberOf } from '@/app/_utils/teams';
 import { heldCounters } from './twinSunsSeats';
 import { s3ImageURL } from '@/app/_utils/s3Utils';
 
@@ -29,10 +30,9 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
     const isConnectedPlayer = playerId === connectedPlayer;
     // 2v2 Twin Suns: the teammate of the player whose seat the table is seen from is on their side. A player can open
     // their teammate's hand; a spectator sees which team each player is on instead.
-    const isOnConnectedSide = isConnectedPlayer || areTeammates(gameState, connectedPlayer, playerId);
-    const isTeammate = !isSpectator && !isConnectedPlayer && isOnConnectedSide;
+    const isTeammate = !isSpectator && areTeammates(gameState, connectedPlayer, playerId);
     const spectatedTeam = isSpectator ? teamNumberOf(gameState, playerId) : null;
-    const sideColor = isOnConnectedSide ? 'var(--initiative-blue)' : 'var(--initiative-red)';
+    const sideColor = sideColorOf(gameState, connectedPlayer, playerId);
 
     const isEliminated = !!player.isEliminated;
     const isTheirTurn = !isEliminated && player.isActionPhaseActivePlayer === true;
@@ -109,6 +109,15 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
             padding: '0.1em 0.6em',
             color: 'black',
         },
+        teamBadge: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.2em',
+            padding: '0.05em 0.45em',
+        },
+        teamIcon: {
+            fontSize: '1.35em',
+        },
         chip: {
             flexShrink: 0,
             fontSize: '0.9em',
@@ -179,8 +188,18 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
             <Box sx={styles.content}>
                 <Box sx={styles.row}>
                     <Typography sx={styles.name} title={name}>{name}</Typography>
-                    {isTeammate && <Box component="span" sx={{ ...styles.badge, backgroundColor: sideColor }} data-testid="twin-suns-teammate">Teammate</Box>}
-                    {spectatedTeam && <Box component="span" sx={{ ...styles.badge, backgroundColor: sideColor }} data-testid="twin-suns-team">Team {spectatedTeam}</Box>}
+                    {/* 2v2: a small marker, so the turn and the counters still fit beside the name */}
+                    {isTeammate && (
+                        <Box component="span" sx={{ ...styles.badge, ...styles.teamBadge, backgroundColor: sideColor }} title="Teammate" aria-label="Teammate" data-testid="twin-suns-teammate">
+                            <Groups sx={styles.teamIcon} />
+                        </Box>
+                    )}
+                    {spectatedTeam && (
+                        <Box component="span" sx={{ ...styles.badge, ...styles.teamBadge, backgroundColor: sideColor }} title={`Team ${spectatedTeam}`} aria-label={`Team ${spectatedTeam}`} data-testid="twin-suns-team">
+                            <Groups sx={styles.teamIcon} />
+                            {spectatedTeam}
+                        </Box>
+                    )}
                     {isEliminated && <Box component="span" sx={{ ...styles.badge, backgroundColor: 'rgba(255, 255, 255, 0.8)' }}>Eliminated</Box>}
                     {isTheirTurn && (
                         <Box component="span" sx={{ ...styles.badge, backgroundColor: sideColor }}>
