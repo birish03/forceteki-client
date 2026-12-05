@@ -9,6 +9,8 @@ import {
     MenuItem,
     ListItemIcon,
     ListItemText,
+    ToggleButton,
+    ToggleButtonGroup,
     Tooltip,
     useMediaQuery,
     useTheme,
@@ -39,6 +41,22 @@ import { LobbyConfirmationPopupModule } from '@/app/_components/Lobby/_subcompon
 import PlayerReportDialog from '@/app/_components/_sharedcomponents/Preferences/_subComponents/PlayerReportDialog';
 import { Theme } from '@mui/material/styles';
 import { randomUUID } from '@/app/_utils/randomUUID';
+
+/** 2v2 Twin Suns: who a player's chat message goes to */
+enum ChatChannel {
+    Table = 'table',
+    Team = 'team',
+}
+
+const teamChatToggleStyle = {
+    color: '#c0c0c0',
+    borderColor: '#555',
+    py: 0.25,
+    '&.Mui-selected': {
+        color: '#fff',
+        backgroundColor: '#18325199',
+    },
+};
 
 // ------------------------STYLES------------------------//
 const drawerBorder = '1px solid rgba(255, 255, 255, 0.16)';
@@ -348,6 +366,10 @@ const ChatDrawer: React.FC<IChatDrawerProps> = ({ sidebarOpen, toggleSidebar, pr
     } = useGame();
     const { handleTypingStateOnChange, resetTypingState } = useChatTypingState();
     const [chatMessage, setChatMessage] = useState('')
+    // 2v2 Twin Suns: a player chats with the table or with their team only (the server sends the team's messages)
+    const [chatChannel, setChatChannel] = useState<ChatChannel>(ChatChannel.Table);
+    const hasTeamChat = !isSpectator && !!gameState.teams;
+    const showingTeamChat = hasTeamChat && chatChannel === ChatChannel.Team;
     const [drawerEntered, setDrawerEntered] = useState(sidebarOpen);
     const [menuAnchorElement, setMenuAnchorElement] = useState<null | HTMLElement>(null);
     const [showDisableChatConfirmation, setShowDisableChatConfirmation] = useState(false);
@@ -435,7 +457,7 @@ const ChatDrawer: React.FC<IChatDrawerProps> = ({ sidebarOpen, toggleSidebar, pr
     const handleGameChat = () => {
         const trimmed = chatMessage.trim();
         if (!trimmed) return; // don't send empty messages
-        sendGameMessage(['chat', trimmed]);
+        sendGameMessage([showingTeamChat ? 'teamChat' : 'chat', trimmed]);
         setChatMessage('');
         resetTypingState();
     }
@@ -598,17 +620,32 @@ const ChatDrawer: React.FC<IChatDrawerProps> = ({ sidebarOpen, toggleSidebar, pr
             </Box>
 
 
+            {hasTeamChat && (
+                <ToggleButtonGroup
+                    exclusive
+                    size="small"
+                    fullWidth
+                    aria-label="Chat with"
+                    value={chatChannel}
+                    onChange={(_event, channel: ChatChannel | null) => channel && setChatChannel(channel)}
+                    sx={{ mb: 1 }}
+                >
+                    <ToggleButton value={ChatChannel.Table} sx={teamChatToggleStyle}>Table</ToggleButton>
+                    <ToggleButton value={ChatChannel.Team} sx={teamChatToggleStyle}>Team</ToggleButton>
+                </ToggleButtonGroup>
+            )}
+
             {/* Use the ChatComponent here */}
             <Chat
-                chatHistory={gameMessages}
+                chatHistory={showingTeamChat ? (gameState.teamChat ?? []) : gameMessages}
                 chatMessage={chatMessage}
                 handleChatOnChange={handleChatOnChange}
                 handleChatSubmit={handleGameChat}
                 pauseAutoScroll
                 isVisible={isChatVisible}
-                unreadMessageIndices={unreadMessageIndices}
-                unreadDividerIndex={unreadDividerIndex}
-                onMessagesRead={markMessagesRead}
+                unreadMessageIndices={showingTeamChat ? undefined : unreadMessageIndices}
+                unreadDividerIndex={showingTeamChat ? undefined : unreadDividerIndex}
+                onMessagesRead={showingTeamChat ? undefined : markMessagesRead}
             />
             <ChatStatusBar />
 

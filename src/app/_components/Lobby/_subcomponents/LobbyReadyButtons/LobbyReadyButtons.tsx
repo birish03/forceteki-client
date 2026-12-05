@@ -4,6 +4,7 @@ import { FiCheckCircle, FiCircle } from 'react-icons/fi';
 import { useGame } from '@/app/_contexts/Game.context';
 import { ILobbyUserProps } from '@/app/_components/Lobby/LobbyTypes';
 import { GamesToWinMode, getFormatPlayerCount } from '@/app/_constants/constants';
+import { teamsAreFull, teamsAreOn } from '@/app/_components/Lobby/_subcomponents/LobbyTeams/LobbyTeams';
 
 interface ILobbyReadyButtonsProps {
     readyStatus: boolean;
@@ -60,9 +61,12 @@ function LobbyReadyButtons({ readyStatus, isOwner, blockError = false, hasDeck =
     const { sendLobbyMessage, lobbyState, connectedPlayer } = useGame();
     const [confirmConcede, setConfirmConcede] = useState<boolean>(false);
 
-    // every other player must be ready, and there must be enough players for the format (3 or more for Twin Suns)
+    // every other player must be ready, and there must be enough players for the format (3 or more for Twin Suns, and
+    // two full teams in 2v2 Twin Suns)
     const otherUsers: ILobbyUserProps[] = lobbyState?.users.filter((u: ILobbyUserProps) => u.id !== connectedPlayer) ?? [];
-    const enoughPlayers = (lobbyState?.users.length ?? 0) >= getFormatPlayerCount(lobbyState?.gameFormat).min;
+    const enoughPlayers = teamsAreOn(lobbyState)
+        ? teamsAreFull(lobbyState?.users)
+        : (lobbyState?.users.length ?? 0) >= getFormatPlayerCount(lobbyState?.gameFormat).min;
     const bothReady = readyStatus && enoughPlayers && otherUsers.length > 0 && otherUsers.every((u) => u.ready);
 
     // Bo3 detection: check if we're in a Bo3 game after the first game
@@ -121,7 +125,7 @@ function LobbyReadyButtons({ readyStatus, isOwner, blockError = false, hasDeck =
                     </Typography>
                     {readyStatus && (
                         <Typography component="span" sx={{ margin: 0, fontSize: '1rem', fontWeight: 400, lineHeight: 1 }}>
-                            · {bothReady ? (otherUsers.length > 1 ? 'All players ready' : 'Both players ready') : (enoughPlayers ? 'Waiting for opponent' : 'Waiting for more players')}
+                            · {bothReady ? (otherUsers.length > 1 ? 'All players ready' : 'Both players ready') : (enoughPlayers ? 'Waiting for opponent' : (teamsAreOn(lobbyState) ? 'Waiting for two teams of two' : 'Waiting for more players'))}
                         </Typography>
                     )}
                 </Box>

@@ -3,6 +3,7 @@ import { Box, Checkbox, FormControlLabel, TextField, Tooltip, Typography } from 
 import { Info } from '@mui/icons-material';
 import { useGame } from '@/app/_contexts/Game.context';
 import { formatUsesClaimCounters, MAX_EXTRA_BASE_HP } from '@/app/_constants/constants';
+import { teamsAreOn, teamsSettingMessage } from '@/app/_components/Lobby/_subcomponents/LobbyTeams/LobbyTeams';
 
 interface IHouseRulesSettingsProps {
 
@@ -133,6 +134,26 @@ const HouseRulesSettings: React.FC<IHouseRulesSettingsProps> = ({ disabled }) =>
                     <Info sx={styles.info} />
                 </Tooltip>
             </Box>
+            {lobbyState?.teamsAllowed && (
+                <FormControlLabel
+                    control={
+                        <Checkbox
+                            sx={styles.checkbox}
+                            checked={teamsAreOn(lobbyState)}
+                            disabled={disabled}
+                            onChange={(event: ChangeEvent<HTMLInputElement>, checked: boolean) => sendLobbyMessage(teamsSettingMessage(checked))}
+                        />
+                    }
+                    label={
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', lineHeight: 1 }}>
+                            <span style={styles.label}>2v2 Teams</span>
+                            <Tooltip title="Four players in two teams of two, each with their own Twin Suns deck. Teammates sit across from each other and see each other's hands. Friendly effects can use your teammate's units, but you only attack with your own. When a player is eliminated, the game ends at the end of the phase and the team with the most base HP left wins.">
+                                <Info sx={styles.info} />
+                            </Tooltip>
+                        </Box>
+                    }
+                />
+            )}
             {showCounters && counterSettings.map(({ setting, label, help }) => (
                 <FormControlLabel
                     key={setting}

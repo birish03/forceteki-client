@@ -16,6 +16,7 @@ import { s3ImageURL } from '@/app/_utils/s3Utils';
 import { isSelfHosted } from '@/app/_utils/selfHosted';
 import TwinSunsBoard from '../_components/Gameboard/TwinSunsBoard/TwinSunsBoard';
 import EliminatedBanner from '../_components/Gameboard/_subcomponents/TwinSuns/EliminatedBanner';
+import { winnersAreOneTeam } from '@/app/_utils/teams';
 
 const GameBoard = () => {
     const { getOpponent, connectedPlayer, gameState, lobbyState, isSpectator } = useGame();
@@ -113,6 +114,10 @@ const GameBoard = () => {
     const getGameEndedSubtitle = (winnerNames: string[]): string => {
         if (winnerNames.length === 1) {
             return `Winner is ${getWinnerDisplayName(winnerNames[0])}`;
+        }
+        // 2v2 Twin Suns: one team won, both its players (CR 12.7, the fork's RULES.md T10)
+        if (winnersAreOneTeam(gameState, winnerNames)) {
+            return `Team victory: ${winnerNames.map(getWinnerDisplayName).join(' and ')}`;
         }
         // Twin Suns: players tied for the most base HP share the victory (CR 12.7)
         return isMultiplayer

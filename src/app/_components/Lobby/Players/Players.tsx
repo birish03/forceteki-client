@@ -16,6 +16,7 @@ import {
     canManageBots,
     removeBotMessage,
 } from '@/app/_components/Lobby/_subcomponents/LobbyBotSeats/LobbyBotSeats';
+import { canManageTeams, setTeamMessage, TeamPicker, teamsAreOn } from '@/app/_components/Lobby/_subcomponents/LobbyTeams/LobbyTeams';
 
 const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
     // ------------------------STYLES------------------------//
@@ -25,6 +26,12 @@ const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
     // the sound is for a person joining, not for a bot the owner seats
     const opponentUser = lobbyState ? lobbyState.users.find((u: ILobbyUserProps) => u.id !== connectedPlayer && !u.isBot) : null;
     const showBotControls = canManageBots(lobbyState, connectedPlayer);
+    // 2v2 Twin Suns: each seat's team, which the lobby's owner picks
+    const showTeams = teamsAreOn(lobbyState);
+    const mayChangeTeams = canManageTeams(lobbyState, connectedPlayer);
+    const renderTeamPicker = (seatUser: ILobbyUserProps | null | undefined) => showTeams && seatUser && (
+        <TeamPicker user={seatUser} canChange={mayChangeTeams} onChange={(userId, team) => sendLobbyMessage(setTeamMessage(userId, team))} />
+    );
     // Use undefined as initial value to distinguish "not initialized" from "no opponent (null)"
     const previousOpponentIdRef = useRef<string | null | undefined>(undefined);
     const { playFoundOpponentSound } = useSoundHandler({ user });
@@ -167,6 +174,7 @@ const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
                             onRemoveBot={(botId) => sendLobbyMessage(removeBotMessage(botId))}
                         />
                     )}
+                    {renderTeamPicker(slotUser)}
                     {!slotUser && showBotControls && (
                         <AddBotControl onAddBot={(difficulty) => sendLobbyMessage(addBotMessage(difficulty))} />
                     )}
@@ -210,6 +218,7 @@ const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
                             >
                                 {connectedUser ? connectedUser.username : connectedPlayer}
                             </Typography>
+                            {renderTeamPicker(connectedUser)}
                             <Box sx={[leadersStyle, !!playerSecondLeader && overlappingLeadersStyle]}>
                                 <LeaderBaseCard
                                     title={connectedUser ? connectedUser.username : connectedPlayer}
