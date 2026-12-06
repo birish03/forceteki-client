@@ -36,4 +36,13 @@ export interface ILobbyUserProps {
 
     /** How well the bot plays, if this is a bot (`BotDifficulty`) */
     botStrategy?: BotDifficulty;
+
+    /** The player's team, in a lobby whose owner turned on 2v2 Twin Suns teams */
+    team?: LobbyTeam;
+}
+
+/** A team in a 2v2 Twin Suns lobby: teammates sit across from each other, so turns alternate teams */
+export enum LobbyTeam {
+    One = 1,
+    Two = 2,
 }

@@ -1,8 +1,10 @@
 import React from 'react';
 import { Box, Typography } from '@mui/material';
+import { Groups } from '@mui/icons-material';
 import { useGame } from '@/app/_contexts/Game.context';
 import { ICardData } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
-import { useDiscardPilePopup } from '@/app/_hooks/useDiscardPilePopup';
+import { useDiscardPilePopup, usePilePopup } from '@/app/_hooks/useDiscardPilePopup';
+import { areTeammates, sideColorOf, teamNumberOf } from '@/app/_utils/teams';
 import { heldCounters } from './twinSunsSeats';
 import { s3ImageURL } from '@/app/_utils/s3Utils';
 
@@ -17,16 +19,24 @@ interface ISeatInfoProps {
  * A player's details at the Twin Suns table, between their leaders and their base: their name, whether it is their turn
  * or they are out, the counters they hold, and, for an opponent, their resources and how many cards they have in hand,
  * deck and discard (which can be opened, as in 1v1). Their hand and deck show in their card back, as their hand does
- * across a 1v1 table. The connected player's own counts are in their tray at the bottom of the screen.
+ * across a 1v1 table. In 2v2 Twin Suns the teammate is marked, in the connected player's colour, and their hand can be
+ * opened too. The connected player's own counts are in their tray at the bottom of the screen.
  */
 const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => {
-    const { gameState, connectedPlayer } = useGame();
+    const { gameState, connectedPlayer, isSpectator } = useGame();
     const toggleDiscard = useDiscardPilePopup(playerId);
+    const toggleHand = usePilePopup(playerId, 'hand');
     const player = gameState.players[playerId];
     const isConnectedPlayer = playerId === connectedPlayer;
-    const sideColor = isConnectedPlayer ? 'var(--initiative-blue)' : 'var(--initiative-red)';
+    // 2v2 Twin Suns: the teammate of the player whose seat the table is seen from is on their side. A player can open
+    // their teammate's hand; a spectator sees which team each player is on instead.
+    const isTeammate = !isSpectator && areTeammates(gameState, connectedPlayer, playerId);
+    const spectatedTeam = isSpectator ? teamNumberOf(gameState, playerId) : null;
+    const sideColor = sideColorOf(gameState, connectedPlayer, playerId);
 
     const isEliminated = !!player.isEliminated;
+    // 2v2: a player whose base is defeated is not eliminated, and plays on
+    const isBaseDefeated = !isEliminated && !!player.baseDefeated;
     const isTheirTurn = !isEliminated && player.isActionPhaseActivePlayer === true;
     const name = player.user?.username ?? player.name;
     const piles = player.cardPiles;
@@ -42,7 +52,7 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
     const counts: [string, string | number, number][] = isConnectedPlayer ? [] : [
         ['Resources', `${player.availableResources ?? 0}/${piles.resources?.length ?? 0}`, 0],
         ...(credits > 0 ? [['Credits', credits, 0] as [string, number, number]] : []),
-        ['Hand', handCount, Math.min(handCount, 3)],
+        ...(isTeammate ? [] : [['Hand', handCount, Math.min(handCount, 3)] as [string, number, number]]),
         ['Deck', deckCount, Math.min(deckCount, 1)],
     ];
 
@@ -101,6 +111,15 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
             padding: '0.1em 0.6em',
             color: 'black',
         },
+        teamBadge: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.2em',
+            padding: '0.05em 0.45em',
+        },
+        teamIcon: {
+            fontSize: '1.35em',
+        },
         chip: {
             flexShrink: 0,
             fontSize: '0.9em',
@@ -145,6 +164,15 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
                 marginLeft: '-0.55em',
             },
         },
+        handButton: {
+            cursor: 'pointer',
+            borderRadius: '6px',
+            padding: '0.05em 0.6em',
+            whiteSpace: 'nowrap',
+            border: `1px solid ${sideColor}`,
+            backgroundColor: 'rgba(0, 0, 0, 0.4)',
+            '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.1)' },
+        },
         discardButton: {
             cursor: 'pointer',
             borderRadius: '6px',
@@ -162,7 +190,20 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
             <Box sx={styles.content}>
                 <Box sx={styles.row}>
                     <Typography sx={styles.name} title={name}>{name}</Typography>
+                    {/* 2v2: a small marker, so the turn and the counters still fit beside the name */}
+                    {isTeammate && (
+                        <Box component="span" sx={{ ...styles.badge, ...styles.teamBadge, backgroundColor: sideColor }} title="Teammate" aria-label="Teammate" data-testid="twin-suns-teammate">
+                            <Groups sx={styles.teamIcon} />
+                        </Box>
+                    )}
+                    {spectatedTeam && (
+                        <Box component="span" sx={{ ...styles.badge, ...styles.teamBadge, backgroundColor: sideColor }} title={`Team ${spectatedTeam}`} aria-label={`Team ${spectatedTeam}`} data-testid="twin-suns-team">
+                            <Groups sx={styles.teamIcon} />
+                            {spectatedTeam}
+                        </Box>
+                    )}
                     {isEliminated && <Box component="span" sx={{ ...styles.badge, backgroundColor: 'rgba(255, 255, 255, 0.8)' }}>Eliminated</Box>}
+                    {isBaseDefeated && <Box component="span" sx={{ ...styles.badge, backgroundColor: 'rgba(255, 255, 255, 0.8)' }} data-testid="twin-suns-base-defeated">Base defeated</Box>}
                     {isTheirTurn && (
                         <Box component="span" sx={{ ...styles.badge, backgroundColor: sideColor }}>
                             {isConnectedPlayer ? 'Your turn' : 'Their turn'}
@@ -185,6 +226,12 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
                                 <Box component="span" sx={styles.countValue} data-testid={`twin-suns-count-${label.toLowerCase()}`}>{value}</Box>
                             </Box>
                         ))}
+                        {isTeammate && (
+                            <Box component="button" type="button" sx={{ ...styles.handButton, font: 'inherit', color: 'inherit' }} onClick={toggleHand}>
+                                Hand
+                                <Box component="span" sx={styles.countValue} data-testid="twin-suns-count-hand">{handCount}</Box>
+                            </Box>
+                        )}
                         <Box component="button" type="button" sx={{ ...styles.discardButton, font: 'inherit', color: 'inherit' }} onClick={toggleDiscard}>
                             Discard
                             <Box component="span" sx={styles.countValue} data-testid="twin-suns-count-discard">{discard.length}</Box>
