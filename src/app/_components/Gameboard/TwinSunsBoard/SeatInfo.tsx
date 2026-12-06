@@ -35,6 +35,8 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
     const sideColor = sideColorOf(gameState, connectedPlayer, playerId);
 
     const isEliminated = !!player.isEliminated;
+    // 2v2: a player whose base is defeated is not eliminated, and plays on
+    const isBaseDefeated = !isEliminated && !!player.baseDefeated;
     const isTheirTurn = !isEliminated && player.isActionPhaseActivePlayer === true;
     const name = player.user?.username ?? player.name;
     const piles = player.cardPiles;
@@ -201,6 +203,7 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
                         </Box>
                     )}
                     {isEliminated && <Box component="span" sx={{ ...styles.badge, backgroundColor: 'rgba(255, 255, 255, 0.8)' }}>Eliminated</Box>}
+                    {isBaseDefeated && <Box component="span" sx={{ ...styles.badge, backgroundColor: 'rgba(255, 255, 255, 0.8)' }} data-testid="twin-suns-base-defeated">Base defeated</Box>}
                     {isTheirTurn && (
                         <Box component="span" sx={{ ...styles.badge, backgroundColor: sideColor }}>
                             {isConnectedPlayer ? 'Your turn' : 'Their turn'}

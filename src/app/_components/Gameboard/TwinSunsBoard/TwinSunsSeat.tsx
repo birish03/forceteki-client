@@ -31,6 +31,8 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
     // in 2v2 the teammate's seat is on the connected player's side
     const sideColor = sideColorOf(gameState, connectedPlayer, playerId);
     const isTheirTurn = !player.isEliminated && player.isActionPhaseActivePlayer === true;
+    // 2v2: a player whose base is defeated plays on, with the base greyed out
+    const isBaseDefeated = !player.isEliminated && !!player.baseDefeated;
 
     const leaders: ICardData[] = player.leaders ?? [];
     const base: ICardData | undefined = player.base;
@@ -90,6 +92,9 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
             width: '100%',
             ...leaderBaseCardScale,
         },
+        defeatedBase: {
+            filter: 'grayscale(1) brightness(0.55)',
+        },
     };
 
     return (
@@ -110,7 +115,7 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
                 </Box>
                 <SeatInfo playerId={playerId} fullWidth={isFullWidth} />
                 {base && (
-                    <Box sx={styles.landscapeCard}>
+                    <Box sx={{ ...styles.landscapeCard, ...(isBaseDefeated ? styles.defeatedBase : {}) }} data-testid={isBaseDefeated ? 'twin-suns-defeated-base' : undefined}>
                         <Box sx={styles.landscapeCardInner}>
                             <LeaderBaseCard
                                 cardStyle={LeaderBaseCardStyle.Base}
