@@ -71,8 +71,8 @@ const sliderRange = (limits: IBotWatchRange, max: number): IBotWatchRange => ({ 
 
 /**
  * For the person watching a development game of bots (the Test tab's "Watch Bots"): controls to pause the bots, step
- * through their moves, and change how long they wait between moves and how long Hard thinks; and every seat's hand and
- * resources, which the server shows this one spectator.
+ * through their moves, and change how long they wait between moves, how long Hard thinks and how far it looks ahead;
+ * and every seat's hand and resources, which the server shows this one spectator.
  */
 const BotWatchPanel: React.FC = () => {
     const { gameState, sendLobbyMessage } = useGame();
@@ -184,6 +184,19 @@ const BotWatchPanel: React.FC = () => {
                                 onCommit={(maxTries) => send({ maxTries })}
                             />
                             <Typography variant="caption">Hard stops at whichever comes first.</Typography>
+                            <SettingSlider
+                                label="Hard's look-ahead"
+                                value={botWatch.thinkingBudget.lookAhead}
+                                range={sliderRange(botWatch.limits.lookAhead, 5)}
+                                step={1}
+                                unit=""
+                                scale={1}
+                                onCommit={(lookAhead) => send({ lookAhead })}
+                            />
+                            <Typography variant="caption">
+                                How many of its best moves Hard plays on through everyone else&apos;s next move before it
+                                chooses (0: none). They come out of its tries.
+                            </Typography>
                         </>
                     )}
                     {botWatch.seats.map((seat) => {

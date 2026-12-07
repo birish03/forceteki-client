@@ -24,14 +24,19 @@ const serverAnswering = (status: number, body: object) =>
 const botWatch = (fields: Partial<IBotWatchState> = {}): IBotWatchState => ({
     paused: false,
     moveDelayMs: 800,
-    thinkingBudget: { maxTries: 40, maxThinkMs: 3000 },
+    thinkingBudget: { maxTries: 40, maxThinkMs: 3000, lookAhead: 0 },
     thinkingSeat: null,
     seats: [
         { seatId: 'player-1', name: 'IG-88 (bot)', strategy: BotDifficulty.Hard },
         { seatId: 'player-2', name: '4-LOM (bot)', strategy: BotDifficulty.Normal },
         { seatId: 'player-3', name: 'R5-D4 (bot)', strategy: BotDifficulty.Easy },
     ],
-    limits: { moveDelayMs: { min: 0, max: 10000 }, maxThinkMs: { min: 100, max: 60000 }, maxTries: { min: 1, max: 1000 } },
+    limits: {
+        moveDelayMs: { min: 0, max: 10000 },
+        maxThinkMs: { min: 100, max: 60000 },
+        maxTries: { min: 1, max: 1000 },
+        lookAhead: { min: 0, max: 10 },
+    },
     ...fields,
 });
 
@@ -80,6 +85,7 @@ describe('Watching a game of bots', () => {
     it('sends the panel\'s controls as the lobby commands the server takes', () => {
         expect(botWatchMessage({ paused: true })).toEqual(['setBotWatch', { paused: true }]);
         expect(botWatchMessage({ maxThinkMs: 5000 })).toEqual(['setBotWatch', { maxThinkMs: 5000 }]);
+        expect(botWatchMessage({ lookAhead: 3 })).toEqual(['setBotWatch', { lookAhead: 3 }]);
         expect(stepBotsMessage()).toEqual(['stepBots']);
     });
 

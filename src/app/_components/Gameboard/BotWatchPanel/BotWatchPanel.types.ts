@@ -10,6 +10,9 @@ export interface IBotWatchRange {
 export interface IBotThinkingBudget {
     maxTries: number;
     maxThinkMs: number;
+
+    /** How many of its best tries it plays on through everyone else's next action: 0 for none */
+    lookAhead: number;
 }
 
 /** One seat of a watched game of bots */
@@ -41,6 +44,7 @@ export interface IBotWatchState {
         moveDelayMs: IBotWatchRange;
         maxThinkMs: IBotWatchRange;
         maxTries: IBotWatchRange;
+        lookAhead: IBotWatchRange;
     };
 }
 
@@ -50,4 +54,5 @@ export interface IBotWatchChange {
     moveDelayMs?: number;
     maxThinkMs?: number;
     maxTries?: number;
+    lookAhead?: number;
 }
