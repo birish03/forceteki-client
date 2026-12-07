@@ -35,17 +35,20 @@ describe('Bot seats in the lobby', () => {
         expect(canManageBots(null, 'owner')).toBe(false);
     });
 
-    it('seat a bot of the difficulty chosen, Normal unless the owner picks Easy', () => {
+    it('seat a bot of the difficulty chosen, Normal unless the owner picks Easy or Hard', () => {
         const onAddBot = vi.fn();
         withTheme(<AddBotControl onAddBot={onAddBot} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Add bot' }));
         fireEvent.click(screen.getByRole('button', { name: 'Easy' }));
         fireEvent.click(screen.getByRole('button', { name: 'Add bot' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Hard' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Add bot' }));
 
-        expect(onAddBot.mock.calls).toEqual([[BotDifficulty.Normal], [BotDifficulty.Easy]]);
+        expect(onAddBot.mock.calls).toEqual([[BotDifficulty.Normal], [BotDifficulty.Easy], [BotDifficulty.Hard]]);
         expect(addBotMessage(BotDifficulty.Normal)).toEqual(['addBot', 'rules']);
         expect(addBotMessage(BotDifficulty.Easy)).toEqual(['addBot', 'random']);
+        expect(addBotMessage(BotDifficulty.Hard)).toEqual(['addBot', 'hard']);
     });
 
     it('show a bot\'s difficulty, and give the owner a button to take it out', () => {
@@ -64,6 +67,12 @@ describe('Bot seats in the lobby', () => {
 
         expect(screen.getByText('Bot · Easy')).toBeTruthy();
         expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('show a Hard bot as Hard', () => {
+        withTheme(<BotSeatDetails bot={bot('bot-1', 'R5-D4 (bot)', BotDifficulty.Hard)} canManage={false} onRemoveBot={vi.fn()} onChangeDeck={vi.fn()} />);
+
+        expect(screen.getByText('Bot · Hard')).toBeTruthy();
     });
 
     it('give the owner a box to give a bot a deck from a link: the box closes once the bot has it', async () => {

@@ -13,6 +13,7 @@ import { getReadableDeckErrors } from '@/app/_validators/DeckValidation/getReada
 export const botDifficultyLabels: Record<BotDifficulty, string> = {
     [BotDifficulty.Easy]: 'Easy',
     [BotDifficulty.Normal]: 'Normal',
+    [BotDifficulty.Hard]: 'Hard',
 };
 
 /** The lobby message that seats a bot of this difficulty in the next empty seat */
