@@ -92,7 +92,7 @@ const BotWatchPanel: React.FC = () => {
             position: 'fixed',
             top: '8px',
             left: '8px',
-            width: open ? '340px' : 'auto',
+            width: open ? '300px' : 'auto',
             maxHeight: 'calc(100dvh - 16px)',
             overflowY: 'auto',
             zIndex: 30,
@@ -125,11 +125,11 @@ const BotWatchPanel: React.FC = () => {
             my: 0.5,
         },
         card: {
-            width: '46px',
+            width: '42px',
             borderRadius: '3px',
         },
         exhausted: {
-            width: '46px',
+            width: '42px',
             borderRadius: '3px',
             opacity: 0.45,
         },

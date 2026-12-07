@@ -120,15 +120,8 @@ const Chat: React.FC<IChatProps> = ({
     const shouldShowChatInput = !chatDisabledInfo || chatDisabledInfo.reason === ChatDisabledReason.None;
     const opponentIsTyping = lobbyState?.gameChat.typingState[opponentId];
 
-    const getSpectatorDisplayName = (
-        playerId: string,
-        connectedPlayer: string,
-        getOpponent: (player: string) => string
-    ): string => {
-        if (playerId === connectedPlayer) return 'Player 1';
-        if (playerId === getOpponent(connectedPlayer)) return 'Player 2';
-        return 'Unknown Player';
-    };
+    // a spectator's state names every player by seat ("Player 3"), the server having replaced their usernames
+    const getSpectatorDisplayName = (playerId: string): string => gameState?.players?.[playerId]?.name ?? 'Unknown Player';
 
     const isOpponentMessage = (message: IChatMessageContent | undefined, connectedPlayerId: string): boolean => {
         if (!message) return false;
@@ -173,7 +166,7 @@ const Chat: React.FC<IChatProps> = ({
             if (item.type === ChatObjectType.Player) {
                 // Only players should use spectator display names
                 const displayName = isSpectator && item.id 
-                    ? getSpectatorDisplayName(item.id, connectedPlayer, getOpponent)
+                    ? getSpectatorDisplayName(item.id)
                     : item.name;
                     
                 return (
@@ -187,7 +180,7 @@ const Chat: React.FC<IChatProps> = ({
             
             // Fallback for unknown object types
             const displayName = isSpectator && item.id 
-                ? getSpectatorDisplayName(item.id, connectedPlayer, getOpponent)
+                ? getSpectatorDisplayName(item.id)
                 : item.name;
             return (
                 <span key={`unknown-${itemIndex}`} style={{ color: '#fff' }}>
@@ -239,7 +232,7 @@ const Chat: React.FC<IChatProps> = ({
     const formatPlayerChatMessage = (message: IPlayerChatMessageArray, index: number) => {
         const [playerMessage, ...messageContent] = message;
         const displayName = isSpectator 
-            ? getSpectatorDisplayName(playerMessage.id, connectedPlayer, getOpponent)
+            ? getSpectatorDisplayName(playerMessage.id)
             : playerMessage.name;
         const playerColor = getPlayerColor(playerMessage.id, connectedPlayer);
 
