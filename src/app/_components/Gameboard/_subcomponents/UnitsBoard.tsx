@@ -3,46 +3,13 @@ import { Box } from '@mui/material';
 import { debugBorder, isBreakpointOverlayEnabled } from '@/app/_utils/debug';
 import useScreenOrientation from '@/app/_utils/useScreenOrientation';
 import GameCard from '../../_sharedcomponents/Cards/GameCard';
-import { ICardData, CardStyle, IOngoingEffectSummary } from '../../_sharedcomponents/Cards/CardTypes';
+import { ICardData, CardStyle } from '../../_sharedcomponents/Cards/CardTypes';
 import { IUnitsBoardProps } from '@/app/_components/Gameboard/GameboardTypes';
 import { useGame } from '@/app/_contexts/Game.context';
 import BreakpointOverlay from './BreakpointOverlay';
 import { unitsInArena } from './arenaUnits';
 import TokenStack from '../../_sharedcomponents/Cards/TokenStack';
-import { cannotBeAttacked, hasSentinel, isBlanked, isStolen } from '../../_sharedcomponents/Cards/cardUtils';
-
-/**
- * Groups identical token units into stacks; a group sits where its first card was. Everything else
- * (non-token units, clones, units holding captured cards) is a group of one.
- *
- * Tokens share a stack when everything a player can see or act on matches: state, stats, status icons,
- * selection, upgrades, ongoing effects from other cards (e.g. Scramble Fighters' "can't attack bases"),
- * and the amount assigned to them in a distribution prompt.
- */
-const groupUnits = (cards: ICardData[], effects: IOngoingEffectSummary[], assigned: ReadonlyMap<string, number>): ICardData[][] => {
-    const groups = new Map<string, ICardData[]>();
-    for (const card of cards) {
-        let key = card.uuid;
-        if (card.printedType === 'tokenUnit' && !card.clonedCardId && !card.capturedCards?.length) {
-            const subcards = card.subcards ?? [];
-            const ownUuids = new Set([card.uuid, ...subcards.map((s) => s.uuid)]);
-            key = JSON.stringify([
-                card.id, card.exhausted, card.damage, card.power, card.hp,
-                card.selectable, card.selected, card.isAttacker, card.isDefender,
-                hasSentinel(card, CardStyle.InPlay), cannotBeAttacked(card, CardStyle.InPlay),
-                isBlanked(card, CardStyle.InPlay), isStolen(card, CardStyle.InPlay),
-                subcards.map((s) => JSON.stringify([s.id, s.selectable, s.selected])).sort(),
-                effects
-                    .filter((e) => e.targets.includes(card.uuid) && !ownUuids.has(e.sourceCardUuid))
-                    .map((e) => `${e.sourceCardUuid}:${e.source.effectDescription ?? ''}`)
-                    .sort(),
-                assigned.get(card.uuid) ?? 0,
-            ]);
-        }
-        groups.set(key, [...(groups.get(key) ?? []), card]);
-    }
-    return [...groups.values()];
-};
+import { stackUnits } from './unitStacking';
 
 const UnitsBoard: React.FC<IUnitsBoardProps> = ({
     arena
@@ -54,13 +21,8 @@ const UnitsBoard: React.FC<IUnitsBoardProps> = ({
     const playerUnits = unitsInArena(gameState, connectedPlayer, arena);
     const opponentUnits = unitsInArena(gameState, getOpponent(connectedPlayer), arena);
 
-    // During a distribution prompt, tokens stack by the amount assigned to them (0 when none)
-    const assigned = new Map(
-        (distributionPromptData?.valueDistribution ?? []).map((entry) => [entry.uuid, entry.amount] as [string, number])
-    );
-    const ongoingEffects: IOngoingEffectSummary[] = gameState?.ongoingEffects ?? [];
-    const playerGroups = groupUnits(playerUnits, ongoingEffects, assigned);
-    const opponentGroups = groupUnits(opponentUnits, ongoingEffects, assigned);
+    const playerGroups = stackUnits(playerUnits, gameState, distributionPromptData);
+    const opponentGroups = stackUnits(opponentUnits, gameState, distributionPromptData);
 
     // Portrait mode grid configuration -- far less here as we are dealing with
     // one set of breakpoints (we don't have landscape ones.. yet)
