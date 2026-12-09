@@ -36,6 +36,7 @@ import TimerTutorialPopup from '@/app/_components/_sharedcomponents/HomePagePlay
 import { useDeckErrors } from '@/app/_hooks/useDeckErrors';
 import { ErrorModal } from '../_sharedcomponents/Error/ErrorModal';
 import { useServerSettings } from '@/app/_contexts/ServerSettings.context';
+import WatchBotsForm from '@/app/_components/HomePage/_subcomponents/WatchBotsForm/WatchBotsForm';
 
 const HomePagePlayMode: React.FC = () => {
     const router = useRouter();
@@ -410,6 +411,7 @@ const HomePagePlayMode: React.FC = () => {
                                     );
                                 })}
                                 <Button onClick={() => router.push('/GameBoard')}>Join Test Game</Button>
+                                <WatchBotsForm />
                             </Box>
                         </TabPanel>
                         }

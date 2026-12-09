@@ -14,6 +14,7 @@ import {
     addBotMessage,
     BotSeatDetails,
     canManageBots,
+    changeBotDeckAsync,
     removeBotMessage,
 } from '@/app/_components/Lobby/_subcomponents/LobbyBotSeats/LobbyBotSeats';
 import { canManageTeams, setTeamMessage, TeamPicker, teamsAreOn } from '@/app/_components/Lobby/_subcomponents/LobbyTeams/LobbyTeams';
@@ -170,8 +171,9 @@ const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
                     {slotUser?.isBot && (
                         <BotSeatDetails
                             bot={slotUser}
-                            canRemove={showBotControls}
+                            canManage={showBotControls}
                             onRemoveBot={(botId) => sendLobbyMessage(removeBotMessage(botId))}
+                            onChangeDeck={(botId, deckInput) => changeBotDeckAsync(lobbyState.id, botId, deckInput, user)}
                         />
                     )}
                     {renderTeamPicker(slotUser)}

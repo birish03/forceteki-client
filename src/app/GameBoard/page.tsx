@@ -16,6 +16,7 @@ import { s3ImageURL } from '@/app/_utils/s3Utils';
 import { isSelfHosted } from '@/app/_utils/selfHosted';
 import TwinSunsBoard from '../_components/Gameboard/TwinSunsBoard/TwinSunsBoard';
 import EliminatedBanner from '../_components/Gameboard/_subcomponents/TwinSuns/EliminatedBanner';
+import BotWatchPanel from '../_components/Gameboard/BotWatchPanel/BotWatchPanel';
 import { winnersAreOneTeam } from '@/app/_utils/teams';
 
 const GameBoard = () => {
@@ -245,6 +246,8 @@ const GameBoard = () => {
             {isMultiplayer && !isSpectator && !winners && gameState.players[connectedPlayer]?.isEliminated && (
                 <EliminatedBanner sidebarOpen={sidebarOpen} />
             )}
+            {/* development: the person watching a game of bots, and only they, are sent its bots' settings */}
+            {isSpectator && gameState.botWatch && <BotWatchPanel />}
             <PopupShell sidebarOpen={sidebarOpen}/>
             {isPreferenceOpen && <PreferencesComponent
                 sidebarOpen={sidebarOpen}

@@ -52,6 +52,9 @@ export const DiscordVerifyEmailHelpUrl = 'https://support.discord.com/hc/en-us/a
 export enum BotDifficulty {
     Easy = 'random',
     Normal = 'rules',
+
+    /** Plays each of its actions out before it chooses, taking a few seconds over each */
+    Hard = 'hard',
 }
 
 export enum GamesToWinMode {
