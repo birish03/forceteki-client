@@ -8,16 +8,21 @@ import { IUnitsBoardProps } from '@/app/_components/Gameboard/GameboardTypes';
 import { useGame } from '@/app/_contexts/Game.context';
 import BreakpointOverlay from './BreakpointOverlay';
 import { unitsInArena } from './arenaUnits';
+import TokenStack from '../../_sharedcomponents/Cards/TokenStack';
+import { stackUnits } from './unitStacking';
 
 const UnitsBoard: React.FC<IUnitsBoardProps> = ({
     arena
 }) => {
     const { isPortrait } = useScreenOrientation();
     // ------------------------CONTEXT------------------------//
-    const { gameState, connectedPlayer, getOpponent } = useGame();
+    const { gameState, connectedPlayer, getOpponent, distributionPromptData } = useGame();
 
     const playerUnits = unitsInArena(gameState, connectedPlayer, arena);
     const opponentUnits = unitsInArena(gameState, getOpponent(connectedPlayer), arena);
+
+    const playerGroups = stackUnits(playerUnits, gameState, distributionPromptData);
+    const opponentGroups = stackUnits(opponentUnits, gameState, distributionPromptData);
 
     // Portrait mode grid configuration -- far less here as we are dealing with
     // one set of breakpoints (we don't have landscape ones.. yet)
@@ -97,27 +102,28 @@ const UnitsBoard: React.FC<IUnitsBoardProps> = ({
         },
     };
 
+    const renderGroup = (group: ICardData[]) => (
+        <Box key={group[0].uuid} sx={styles.unitStyle}>
+            {group.length > 1 ? (
+                <TokenStack cards={group} />
+            ) : (
+                <GameCard card={group[0]} subcards={group[0].subcards} capturedCards={group[0].capturedCards} cardStyle={CardStyle.InPlay}/>
+            )}
+        </Box>
+    );
 
     return (
         <Box sx={styles.mainBoxStyle}>
             <Box sx={styles.containerStyle}>
                 {/* Opponent's Ground Units */}
                 <Box sx={styles.opponentGridStyle}>
-                    {opponentUnits.map((card: ICardData) => (
-                        <Box key={card.uuid} sx={styles.unitStyle}>
-                            <GameCard key={card.uuid} card={card} subcards={card.subcards} capturedCards={card.capturedCards} cardStyle={CardStyle.InPlay}/>
-                        </Box>
-                    ))}
+                    {opponentGroups.map(renderGroup)}
                 </Box>
                 {/* Enforce some minimum spacing between the two player's grids */}
                 <Box sx={{ flex: '1 1 10px', minHeight: '10px', width: '100%' }} />
                 {/* Player's Ground Units */}
                 <Box sx={styles.playerGridStyle}>
-                    {playerUnits.map((card: ICardData) => (
-                        <Box key={card.uuid} sx={styles.unitStyle}>
-                            <GameCard key={card.uuid} card={card} subcards={card.subcards} capturedCards={card.capturedCards} cardStyle={CardStyle.InPlay}/>
-                        </Box>
-                    ))}
+                    {playerGroups.map(renderGroup)}
                 </Box>
             </Box>
             {/* Show BreakpointOverlay when enabled in environment variables */}

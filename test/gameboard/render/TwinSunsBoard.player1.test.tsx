@@ -37,13 +37,37 @@ describe('The Twin Suns table, seen by player1', () => {
         renderGameState(<TwinSunsBoard />, capture, 'player1');
 
         for (const playerId of ['111', '333', '444']) {
-            const units = unitsOf(capture, playerId);
+            // identical tokens are drawn as one stack (below)
+            const units = unitsOf(capture, playerId).filter((unit) => unit.printedType !== 'tokenUnit');
             expect(units.length, `player ${playerId} has units in the capture`).toBeGreaterThan(0);
             for (const unit of units) {
                 const card = findCard(unit.uuid);
                 expect(card, `${unit.name} (${unit.uuid})`).not.toBeNull();
                 expect(seatOf(playerId).contains(card)).toBe(true);
             }
+        }
+    });
+
+    it('stacks identical tokens with a count, and draws a token that differs on its own', () => {
+        const capture = state();
+        renderGameState(<TwinSunsBoard />, capture, 'player1');
+
+        // player4 has three Clone Troopers, one of them damaged
+        const clones = unitsOf(capture, '444').filter((unit) => unit.printedType === 'tokenUnit');
+        const undamaged = clones.filter((unit) => !unit.damage);
+        const damaged = clones.filter((unit) => unit.damage > 0);
+        expect(undamaged).toHaveLength(2);
+        expect(damaged).toHaveLength(1);
+
+        // the two alike are one stack: one card drawn, under a ×2
+        expect(undamaged.filter((unit) => findCard(unit.uuid) !== null)).toHaveLength(1);
+        expect(within(seatOf('444')).getByText('×2')).toBeTruthy();
+        // the damaged one is drawn as a unit of its own, so it can be told apart and chosen alone
+        expect(seatOf('444').contains(findCard(damaged[0].uuid))).toBe(true);
+        expect(within(seatOf('444')).queryByText('×3')).toBeNull();
+        // nobody else's units are stacked
+        for (const playerId of ['111', '222', '333']) {
+            expect(within(seatOf(playerId)).queryByText(/^×\d+$/)).toBeNull();
         }
     });
 

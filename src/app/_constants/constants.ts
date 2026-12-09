@@ -57,6 +57,19 @@ export enum BotDifficulty {
     Hard = 'hard',
 }
 
+/** Declared in the order the mod page lists roles. */
+export enum ServerRole {
+    Admin = 'admin',
+    Developer = 'developer',
+    Moderator = 'moderator',
+    Contributor = 'contributor',
+}
+
+/** The server's feature flags. Admins assign them from the mod page; `user.featureFlags` has the ones sent to the client. */
+export enum FeatureFlag {
+    FauxSunsAccess = 'fauxSunsAccess',
+}
+
 export enum GamesToWinMode {
     BestOfOne = 'bestOfOne',
     BestOfThree = 'bestOfThree',
