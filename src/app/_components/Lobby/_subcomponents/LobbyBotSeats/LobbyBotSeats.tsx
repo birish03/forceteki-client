@@ -102,11 +102,22 @@ export const AddBotControl: React.FC<IAddBotControlProps> = ({ onAddBot }) => {
             flexWrap: 'wrap',
             gap: '8px',
         },
+        // two rows of three: the players' column is too narrow for all six side by side
+        options: {
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, auto)',
+        },
         toggle: {
             color: '#c0c0c0',
-            borderColor: '#555',
-            px: 1.5,
+            px: 1,
             py: 0.5,
+            fontSize: '0.75rem',
+            whiteSpace: 'nowrap',
+            '&.MuiToggleButtonGroup-grouped': {
+                border: '1px solid #555',
+                borderRadius: 0,
+                margin: '0 -1px -1px 0',
+            },
             '&.Mui-selected': {
                 color: '#fff',
                 backgroundColor: '#18325199',
@@ -123,6 +134,7 @@ export const AddBotControl: React.FC<IAddBotControlProps> = ({ onAddBot }) => {
                 exclusive
                 size="small"
                 aria-label="Bot difficulty"
+                sx={styles.options}
                 value={difficulty}
                 onChange={(_event, value: BotOption | null) => value && setDifficulty(value)}
             >
@@ -190,7 +202,8 @@ export const BotSeatDetails: React.FC<IBotSeatDetailsProps> = ({ bot, canManage,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '8px',
+            flexWrap: 'wrap',
+            gap: '4px 8px',
         },
         caption: {
             color: '#c0c0c0',
