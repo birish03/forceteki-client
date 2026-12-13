@@ -14,6 +14,7 @@ import { useRouter } from 'next/navigation';
 import BugReportDialog from '@/app/_components/_sharedcomponents/Preferences/_subComponents/BugReportDialog';
 import { GamesToWinMode, Bo3SetEndedReason, IBo3SetEndResult, MatchmakingType } from '@/app/_constants/constants';
 import PlayerReportDialog from '@/app/_components/_sharedcomponents/Preferences/_subComponents/PlayerReportDialog';
+import SlowModeSettings, { slowModeOf } from '@/app/_components/Lobby/_subcomponents/SlowModeSettings/SlowModeSettings';
 
 enum PhaseName {
     Action = 'action',
@@ -233,6 +234,19 @@ function CurrentGameTab() {
                             </Box>
                         </Tooltip>
                     </Box>
+                </Box>
+            )}
+            {/* Slow mode: a private Twin Suns lobby's; the host changes it here during a game */}
+            {!isSpectator && slowModeOf(lobbyState) && (
+                <Box sx={styles.functionContainer}>
+                    <SlowModeSettings
+                        heading={
+                            <>
+                                <Typography sx={styles.typographyContainer} variant={'h3'}>Slow Mode</Typography>
+                                <Divider sx={{ mb: '20px' }}/>
+                            </>
+                        }
+                    />
                 </Box>
             )}
             {/* Bo3 Score Section */}

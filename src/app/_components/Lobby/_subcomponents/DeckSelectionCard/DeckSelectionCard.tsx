@@ -20,6 +20,7 @@ import { useGame } from '@/app/_contexts/Game.context';
 import { ILobbyUserProps, IDeckSelectionCardProps } from '@/app/_components/Lobby/LobbyTypes';
 import LobbyReadyButtons from '@/app/_components/Lobby/_subcomponents/LobbyReadyButtons/LobbyReadyButtons';
 import HouseRulesSettings from '@/app/_components/Lobby/_subcomponents/HouseRulesSettings/HouseRulesSettings';
+import SlowModeSettings from '@/app/_components/Lobby/_subcomponents/SlowModeSettings/SlowModeSettings';
 import StyledTextField from '@/app/_components/_sharedcomponents/_styledcomponents/StyledTextField';
 import TestDeckButton from '@/app/_components/_sharedcomponents/TestDeckButton/TestDeckButton';
 import SegmentedControl from '@/app/_components/_sharedcomponents/SegmentedControl/SegmentedControl';
@@ -849,6 +850,14 @@ const DeckSelectionCard: React.FC<IDeckSelectionCardProps> = ({
                         }
                     />
                     <HouseRulesSettings disabled={!!disableSettings} />
+                    {/* not locked when a player is ready: the host changes it at any time, during a game too */}
+                    <SlowModeSettings
+                        heading={
+                            <Typography variant="h5" sx={{ fontSize: '1.2rem', fontWeight: '600', color: 'white', mt: 1, mb: 0.5 }}>
+                                Slow Mode
+                            </Typography>
+                        }
+                    />
                 </>
             )}
         </Card>
