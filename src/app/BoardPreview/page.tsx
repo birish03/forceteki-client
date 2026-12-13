@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { notFound } from 'next/navigation';
 import { Box, Typography } from '@mui/material';
 import { GameStateProvider } from '@/app/_contexts/Game.context';
+import { usePopup } from '@/app/_contexts/Popup.context';
+import { PopupSource } from '@/app/_components/_sharedcomponents/Popup/Popup.types';
 import GameBoard from '@/app/GameBoard/page';
 
 interface IBoardPreview {
@@ -11,11 +13,24 @@ interface IBoardPreview {
     // the player whose view to draw; a spectator watches from the first seat
     connectedPlayer?: string;
     isSpectator?: boolean;
+    // also open the connected player's menu prompt (a prompt with buttons), as a live game's socket layer would
+    openPrompt?: boolean;
 }
+
+/** Opens the menu prompt's popup, the plain kind `GameProvider` opens for a prompt with buttons */
+const PreviewPromptPopup = ({ promptState }: { promptState: any }) => {
+    const { openPopup } = usePopup();
+    useEffect(() => {
+        if (promptState?.buttons?.length && promptState.menuTitle && promptState.promptUuid && !promptState.selectCardMode) {
+            openPopup('default', { uuid: promptState.promptUuid, title: promptState.menuTitle, buttons: promptState.buttons, source: PopupSource.PromptState });
+        }
+    }, [openPopup, promptState]);
+    return null;
+};
 
 /**
  * Development only: draws the game board from a game state, with no server, so a board the server captured (forceteki's
- * test/stateCaptures) can be looked at and screenshotted. Put `{ state, connectedPlayer?, isSpectator? }` in
+ * test/stateCaptures) can be looked at and screenshotted. Put `{ state, connectedPlayer?, isSpectator?, openPrompt? }` in
  * localStorage under `boardPreview` and open /BoardPreview. Clicks do nothing.
  */
 const BoardPreview = () => {
@@ -49,6 +64,7 @@ const BoardPreview = () => {
             emitGameMessage={() => undefined}
         >
             <GameBoard />
+            {preview.openPrompt && <PreviewPromptPopup promptState={preview.state.players?.[preview.connectedPlayer ?? seats[0]]?.promptState} />}
         </GameStateProvider>
     );
 };
