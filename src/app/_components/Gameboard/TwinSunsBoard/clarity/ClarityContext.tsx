@@ -62,6 +62,21 @@ export const useClarityOfCard = (uuid: string | undefined): IClarityOfCard => {
 };
 
 /**
+ * Token stacks (`stackUnits`) with each token the slow mode draws on (a bot's pick, a mark, a number) taken out of its
+ * stack and drawn on its own just after it, as a token that differs in anything else a player can see is.
+ */
+export const splitStacksForClarity = (snapshot: IClaritySnapshot, groups: ICardData[][]): ICardData[][] => {
+    const standsOut = (card: ICardData) => snapshot.picks.has(card.uuid) || snapshot.marks.has(card.uuid) || snapshot.pops.has(card.uuid);
+    return groups.flatMap((group) => {
+        if (group.length === 1) {
+            return [group];
+        }
+        const stacked = group.filter((card) => !standsOut(card));
+        return [...(stacked.length > 0 ? [stacked] : []), ...group.filter(standsOut).map((card) => [card])];
+    });
+};
+
+/**
  * A card as the board draws it: with the damage not shown yet held back (in order), and for a defeated unit still drawn,
  * the damage it was defeated with. The card itself when there is nothing to hold back.
  */
