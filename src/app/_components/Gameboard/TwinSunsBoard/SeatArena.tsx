@@ -1,9 +1,11 @@
 import React from 'react';
 import { Box } from '@mui/material';
 import GameCard from '@/app/_components/_sharedcomponents/Cards/GameCard';
+import TokenStack from '@/app/_components/_sharedcomponents/Cards/TokenStack';
 import { CardStyle, ICardData } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
 import { useGame } from '@/app/_contexts/Game.context';
 import { unitsInArena } from '@/app/_components/Gameboard/_subcomponents/arenaUnits';
+import { stackUnits } from '@/app/_components/Gameboard/_subcomponents/unitStacking';
 import { useElementSize } from '@/app/_hooks/useElementSize';
 import { unitCardScale } from './twinSunsSeats';
 
@@ -38,11 +40,13 @@ export const unitWidthFor = (count: number, width: number, height: number, rowGa
 
 /**
  * One player's units in one arena at the Twin Suns table. The units shrink as the arena fills so they all stay in view:
- * the arena is measured, and the units are laid out in whichever number of columns lets them be largest.
+ * the arena is measured, and the units are laid out in whichever number of columns lets them be largest. Identical
+ * tokens share a stack, as on the two-player board, and a stack takes the room of one unit.
  */
 const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }) => {
     const { gameState, distributionPromptData, getConnectedPlayerPrompt } = useGame();
     const units = unitsInArena(gameState, playerId, arena);
+    const groups = stackUnits(units, gameState, distributionPromptData);
     const { ref, width, height } = useElementSize<HTMLDivElement>();
     // while damage or healing is being distributed here, room is kept below each row for the buttons under its units,
     // which the arena would otherwise cut off
@@ -51,7 +55,7 @@ const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }
     const rowGap = distributing ? VALUE_ADJUSTER_HEIGHT : GAP;
     const spaceBelow = distributing ? VALUE_ADJUSTER_HEIGHT : 0;
     // before the arena is measured (and where nothing is laid out, as in tests) the units are drawn at full size
-    const unitWidth = width > 0 && height > 0 ? unitWidthFor(units.length, width, height, rowGap, spaceBelow) : MAX_UNIT_WIDTH;
+    const unitWidth = width > 0 && height > 0 ? unitWidthFor(groups.length, width, height, rowGap, spaceBelow) : MAX_UNIT_WIDTH;
 
     // ----------------Styles----------------//
     const styles = {
@@ -88,9 +92,13 @@ const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }
     return (
         <Box sx={styles.arena} data-testid={`twin-suns-${arena}-${playerId}`}>
             <Box sx={styles.units} ref={ref}>
-                {units.map((card: ICardData) => (
-                    <Box key={card.uuid} sx={styles.unit}>
-                        <GameCard card={card} subcards={card.subcards} capturedCards={card.capturedCards} cardStyle={CardStyle.InPlay}/>
+                {groups.map((group: ICardData[]) => (
+                    <Box key={group[0].uuid} sx={styles.unit}>
+                        {group.length > 1 ? (
+                            <TokenStack cards={group}/>
+                        ) : (
+                            <GameCard card={group[0]} subcards={group[0].subcards} capturedCards={group[0].capturedCards} cardStyle={CardStyle.InPlay}/>
+                        )}
                     </Box>
                 ))}
             </Box>
