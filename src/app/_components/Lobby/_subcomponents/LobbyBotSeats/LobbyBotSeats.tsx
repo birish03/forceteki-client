@@ -86,12 +86,18 @@ export const changeBotDeckAsync = async (lobbyId: string, botId: string, deckInp
 };
 
 interface IAddBotControlProps {
+
+    /** Whether a Diplomat may take the seat: the server has one language model, for one Diplomat at a time */
+    diplomatAllowed: boolean;
     onAddBot: (option: BotOption) => void;
 }
 
 /** In an empty seat, for the lobby's owner: a difficulty to choose, and a button that seats a bot playing it */
-export const AddBotControl: React.FC<IAddBotControlProps> = ({ onAddBot }) => {
-    const [difficulty, setDifficulty] = useState<BotOption>(BotDifficulty.Normal);
+export const AddBotControl: React.FC<IAddBotControlProps> = ({ diplomatAllowed, onAddBot }) => {
+    const [chosen, setDifficulty] = useState<BotOption>(BotDifficulty.Normal);
+    const options = (Object.keys(botOptionLabels) as BotOption[]).filter((option) => diplomatAllowed || !isPersona(option));
+    // the Diplomat may have been seated, here or at another table, since it was chosen here
+    const difficulty = options.includes(chosen) ? chosen : BotDifficulty.Hard;
 
     // ----------------Styles----------------//
     const styles = {
@@ -138,7 +144,7 @@ export const AddBotControl: React.FC<IAddBotControlProps> = ({ onAddBot }) => {
                 value={difficulty}
                 onChange={(_event, value: BotOption | null) => value && setDifficulty(value)}
             >
-                {(Object.keys(botOptionLabels) as BotOption[]).map((option) => (
+                {options.map((option) => (
                     <ToggleButton key={option} value={option} sx={styles.toggle}>
                         {botOptionLabels[option]}
                     </ToggleButton>
