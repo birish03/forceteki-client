@@ -53,7 +53,7 @@ export const PilePopupModal = ({ data }: ButtonProps) => {
                     sx={gridContainerStyle}
                 >
                     {data.cards.map((card, index) => (
-                        <Box key={index}>
+                        <Box key={index} data-pile-card-uuid={card.uuid}>
                             <GameCard card={card} cardStyle={CardStyle.Plain} />
                         </Box>
                     ))}
