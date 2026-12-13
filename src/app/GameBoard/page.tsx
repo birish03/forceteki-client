@@ -83,8 +83,8 @@ const GameBoard = () => {
     // a self-hosted server's players choose their card back and table here, as nobody has an account to save them with
     const cosmeticsTabs = isSelfHosted() && !isSpectator ? ['cosmetics'] : [];
     const preferenceTabs = winners
-        ? ['endGame','soundOptions','gameOptions', ...cosmeticsTabs]
-        : ['currentGame','soundOptions','gameOptions', ...cosmeticsTabs];
+        ? ['endGame','soundOptions','gameOptions','accessibility', ...cosmeticsTabs]
+        : ['currentGame','soundOptions','gameOptions','accessibility', ...cosmeticsTabs];
 
     // Get game number from winHistory for Bo3 mode
     const winHistory = lobbyState?.winHistory;

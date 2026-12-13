@@ -9,6 +9,8 @@ import { cardsCapturedBy } from '@/app/_components/Gameboard/_subcomponents/aren
 import SeatArena from './SeatArena';
 import SeatInfo from './SeatInfo';
 import { isFullWidthSeat, isLeftSeat, isTopSeat, leaderBaseCardScale, SeatPosition } from './twinSunsSeats';
+import ClarityCardFrame from './clarity/ClarityCardFrame';
+import { useClaritySnapshot, withShownDamage } from './clarity/ClarityContext';
 
 interface ITwinSunsSeatProps {
     playerId: string;
@@ -37,6 +39,7 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
     const leaders: ICardData[] = player.leaders ?? [];
     const base: ICardData | undefined = player.base;
     const baseCapturedCards = cardsCapturedBy(gameState, base?.uuid);
+    const clarity = useClaritySnapshot();
 
     // ----------------Styles----------------//
     const styles = {
@@ -108,7 +111,9 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
                     {leaders.map((leader) => (
                         <Box key={leader.uuid} sx={styles.landscapeCard}>
                             <Box sx={styles.landscapeCardInner}>
-                                <LeaderBaseCard card={leader} cardStyle={LeaderBaseCardStyle.Leader} isLeader={true} />
+                                <ClarityCardFrame uuid={leader.uuid}>
+                                    <LeaderBaseCard card={withShownDamage(clarity, leader)} cardStyle={LeaderBaseCardStyle.Leader} isLeader={true} />
+                                </ClarityCardFrame>
                             </Box>
                         </Box>
                     ))}
@@ -117,12 +122,14 @@ const TwinSunsSeat: React.FC<ITwinSunsSeatProps> = ({ playerId, position }) => {
                 {base && (
                     <Box sx={{ ...styles.landscapeCard, ...(isBaseDefeated ? styles.defeatedBase : {}) }} data-testid={isBaseDefeated ? 'twin-suns-defeated-base' : undefined}>
                         <Box sx={styles.landscapeCardInner}>
-                            <LeaderBaseCard
-                                cardStyle={LeaderBaseCardStyle.Base}
-                                card={base}
-                                capturedCards={baseCapturedCards}
-                                upgrades={base.upgrades || []}
-                            />
+                            <ClarityCardFrame uuid={base.uuid}>
+                                <LeaderBaseCard
+                                    cardStyle={LeaderBaseCardStyle.Base}
+                                    card={withShownDamage(clarity, base)}
+                                    capturedCards={baseCapturedCards}
+                                    upgrades={base.upgrades || []}
+                                />
+                            </ClarityCardFrame>
                         </Box>
                     </Box>
                 )}

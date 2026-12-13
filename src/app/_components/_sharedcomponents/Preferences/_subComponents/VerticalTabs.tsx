@@ -17,6 +17,7 @@ import GeneralTab from '@/app/_components/_sharedcomponents/Preferences/Preferen
 import UnsavedChangesDialog from '@/app/_components/_sharedcomponents/Preferences/_subComponents/UnsavedChangesDialog';
 import CosmeticsTab from '../PreferencesSubElementVariants/CosmeticsTab';
 import GameOptionsTab from '../PreferencesSubElementVariants/GameOptionsTab';
+import AccessibilityTab from '../PreferencesSubElementVariants/AccessibilityTab';
 import { useMediaQuery } from '@mui/material';
 
 function tabProps(index: number) {
@@ -31,6 +32,7 @@ enum TabType {
     CurrentGame = 'currentGame',
     KeyboardShortcuts = 'keyboardShortcuts',
     GameOptions = 'gameOptions',
+    Accessibility = 'accessibility',
     Cosmetics = 'cosmetics',
     SoundOptions = 'soundOptions',
     EndGame = 'endGame',
@@ -120,6 +122,8 @@ function VerticalTabs({
                 return <KeyboardShortcutsTab/>;
             case TabType.GameOptions:
                 return <GameOptionsTab variant={variant} setHasNewChanges={setHasUnsavedChanges}/>;
+            case TabType.Accessibility:
+                return <AccessibilityTab />;
             case TabType.Cosmetics:
                 return <CosmeticsTab />;
             case TabType.SoundOptions:
@@ -142,6 +146,8 @@ function VerticalTabs({
                 return 'Keyboard Shortcuts';
             case TabType.GameOptions:
                 return 'Game Options';
+            case TabType.Accessibility:
+                return 'Accessibility';
             case TabType.Cosmetics:
                 return 'Cosmetics';
             case TabType.SoundOptions:

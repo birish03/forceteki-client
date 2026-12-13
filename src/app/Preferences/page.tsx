@@ -55,7 +55,7 @@ const PreferencesInner: React.FC = () => {
             <PreferencesComponent
                 sidebarOpen={false}
                 isPreferenceOpen={true}
-                tabs={user || isSelfHosted() ? ['general','gameOptions','soundOptions','cosmetics'] : ['general','gameOptions','soundOptions']}
+                tabs={user || isSelfHosted() ? ['general','gameOptions','soundOptions','accessibility','cosmetics'] : ['general','gameOptions','soundOptions','accessibility']}
                 variant={'homePage'}
                 initialTab={initialTab}
             />

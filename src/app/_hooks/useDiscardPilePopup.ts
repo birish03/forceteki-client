@@ -3,12 +3,12 @@ import { usePopup } from '@/app/_contexts/Popup.context';
 import { PopupSource } from '@/app/_components/_sharedcomponents/Popup/Popup.types';
 
 /** A pile of a player's cards that a popup can list */
-export type ViewablePile = 'discard' | 'hand';
+export type ViewablePile = 'discard' | 'hand' | 'credits';
 
 /**
- * Opens or closes the popup listing one of a player's piles: their discard pile, or in 2v2 Twin Suns a teammate's hand,
- * which the server sends face up to their teammate. A popup the server opened for a prompt (to choose a card from the
- * pile) is left alone.
+ * Opens or closes the popup listing one of a player's piles: their discard pile, their Credit tokens (to choose one, when
+ * an ability can defeat any player's), or in 2v2 Twin Suns a teammate's hand, which the server sends face up to their
+ * teammate. A popup the server opened for a prompt (to choose a card from the pile) is left alone.
  */
 export const usePilePopup = (playerId: string, pile: ViewablePile) => {
     const { gameState, connectedPlayer } = useGame();

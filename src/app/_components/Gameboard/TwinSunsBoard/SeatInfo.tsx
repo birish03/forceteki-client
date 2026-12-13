@@ -26,6 +26,7 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
     const { gameState, connectedPlayer, isSpectator } = useGame();
     const toggleDiscard = useDiscardPilePopup(playerId);
     const toggleHand = usePilePopup(playerId, 'hand');
+    const toggleCredits = usePilePopup(playerId, 'credits');
     const player = gameState.players[playerId];
     const isConnectedPlayer = playerId === connectedPlayer;
     // 2v2 Twin Suns: the teammate of the player whose seat the table is seen from is on their side. A player can open
@@ -42,7 +43,10 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
     const piles = player.cardPiles;
     const discard: ICardData[] = piles.discard ?? [];
     const hasSelectableDiscard = discard.some((card) => card.selectable === true);
-    const credits = player.credits?.length ?? 0;
+    const creditTokens: ICardData[] = piles.credits ?? [];
+    const credits = creditTokens.length;
+    const hasSelectableCredit = creditTokens.some((card) => card.selectable === true);
+    const hasSelectedCredit = creditTokens.some((card) => card.selected === true);
     const handCount = piles.hand?.length ?? 0;
     const deckCount = player.numCardsInDeck ?? 0;
     // a spectator is sent nobody's cosmetics, so sees the default
@@ -51,7 +55,6 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
     // each count, with the card backs it shows (a small fan for the hand, one for the deck)
     const counts: [string, string | number, number][] = isConnectedPlayer ? [] : [
         ['Resources', `${player.availableResources ?? 0}/${piles.resources?.length ?? 0}`, 0],
-        ...(credits > 0 ? [['Credits', credits, 0] as [string, number, number]] : []),
         ...(isTeammate ? [] : [['Hand', handCount, Math.min(handCount, 3)] as [string, number, number]]),
         ['Deck', deckCount, Math.min(deckCount, 1)],
     ];
@@ -173,6 +176,18 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
             backgroundColor: 'rgba(0, 0, 0, 0.4)',
             '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.1)' },
         },
+        // an opponent's Credit tokens open like their discard pile: an ability that defeats any player's Credit token
+        // chooses it there, so they light up in the colour of an enemy's card that can be chosen
+        creditsButton: {
+            cursor: 'pointer',
+            borderRadius: '6px',
+            padding: '0.05em 0.6em',
+            whiteSpace: 'nowrap',
+            border: `1px solid ${hasSelectedCredit ? 'var(--selection-blue)' : hasSelectableCredit ? 'var(--selection-red)' : 'rgba(255, 255, 255, 0.25)'}`,
+            boxShadow: hasSelectedCredit ? '0 0 8px var(--selection-blue)' : hasSelectableCredit ? '0 0 8px var(--selection-red)' : 'none',
+            backgroundColor: 'rgba(0, 0, 0, 0.4)',
+            '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.1)' },
+        },
         discardButton: {
             cursor: 'pointer',
             borderRadius: '6px',
@@ -226,6 +241,19 @@ const SeatInfo: React.FC<ISeatInfoProps> = ({ playerId, fullWidth = false }) => 
                                 <Box component="span" sx={styles.countValue} data-testid={`twin-suns-count-${label.toLowerCase()}`}>{value}</Box>
                             </Box>
                         ))}
+                        {credits > 0 && (
+                            <Box
+                                component="button"
+                                type="button"
+                                sx={{ ...styles.creditsButton, font: 'inherit', color: 'inherit' }}
+                                onClick={toggleCredits}
+                                data-testid={`twin-suns-credits-${playerId}`}
+                                data-selectable={hasSelectableCredit ? 'true' : undefined}
+                            >
+                                Credits
+                                <Box component="span" sx={styles.countValue} data-testid="twin-suns-count-credits">{credits}</Box>
+                            </Box>
+                        )}
                         {isTeammate && (
                             <Box component="button" type="button" sx={{ ...styles.handButton, font: 'inherit', color: 'inherit' }} onClick={toggleHand}>
                                 Hand

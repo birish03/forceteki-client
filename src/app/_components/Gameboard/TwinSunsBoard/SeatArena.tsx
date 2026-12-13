@@ -8,6 +8,9 @@ import { unitsInArena } from '@/app/_components/Gameboard/_subcomponents/arenaUn
 import { stackUnits } from '@/app/_components/Gameboard/_subcomponents/unitStacking';
 import { useElementSize } from '@/app/_hooks/useElementSize';
 import { unitCardScale } from './twinSunsSeats';
+import ClarityCardFrame from './clarity/ClarityCardFrame';
+import { splitStacksForClarity, useClaritySnapshot, withShownDamage } from './clarity/ClarityContext';
+import { IClarityGhost } from './clarity/ClarityStore';
 
 interface ISeatArenaProps {
     playerId: string;
@@ -46,7 +49,28 @@ export const unitWidthFor = (count: number, width: number, height: number, rowGa
 const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }) => {
     const { gameState, distributionPromptData, getConnectedPlayerPrompt } = useGame();
     const units = unitsInArena(gameState, playerId, arena);
-    const groups = stackUnits(units, gameState, distributionPromptData);
+    const clarity = useClaritySnapshot();
+    // identical tokens share a stack, judged by the damage they show (the slow mode shows damage a step at a time), and a
+    // token the slow mode draws on leaves its stack
+    const groups = splitStacksForClarity(clarity, stackUnits(units.map((card: ICardData) => withShownDamage(clarity, card)), gameState, distributionPromptData));
+    // the units defeated by the latest click, drawn where they were until their defeat is shown (the slow mode); a ghost's
+    // index counts units, and a stack holds several
+    const drawn: { cards: ICardData[]; ghost?: IClarityGhost }[] = groups.map((cards) => ({ cards }));
+    const positionOfUnit = (unitIndex: number) => {
+        let unitsBefore = 0;
+        const position = drawn.findIndex(({ cards }) => {
+            if (unitsBefore >= unitIndex) {
+                return true;
+            }
+            unitsBefore += cards.length;
+            return false;
+        });
+        return position < 0 ? drawn.length : position;
+    };
+    clarity.ghosts
+        .filter((ghost) => ghost.playerId === playerId && ghost.arena === arena)
+        .sort((first, second) => first.index - second.index)
+        .forEach((ghost) => drawn.splice(positionOfUnit(ghost.index), 0, { cards: [ghost.card], ghost }));
     const { ref, width, height } = useElementSize<HTMLDivElement>();
     // while damage or healing is being distributed here, room is kept below each row for the buttons under its units,
     // which the arena would otherwise cut off
@@ -55,7 +79,7 @@ const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }
     const rowGap = distributing ? VALUE_ADJUSTER_HEIGHT : GAP;
     const spaceBelow = distributing ? VALUE_ADJUSTER_HEIGHT : 0;
     // before the arena is measured (and where nothing is laid out, as in tests) the units are drawn at full size
-    const unitWidth = width > 0 && height > 0 ? unitWidthFor(groups.length, width, height, rowGap, spaceBelow) : MAX_UNIT_WIDTH;
+    const unitWidth = width > 0 && height > 0 ? unitWidthFor(drawn.length, width, height, rowGap, spaceBelow) : MAX_UNIT_WIDTH;
 
     // ----------------Styles----------------//
     const styles = {
@@ -92,13 +116,15 @@ const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }
     return (
         <Box sx={styles.arena} data-testid={`twin-suns-${arena}-${playerId}`}>
             <Box sx={styles.units} ref={ref}>
-                {groups.map((group: ICardData[]) => (
-                    <Box key={group[0].uuid} sx={styles.unit}>
-                        {group.length > 1 ? (
-                            <TokenStack cards={group}/>
-                        ) : (
-                            <GameCard card={group[0]} subcards={group[0].subcards} capturedCards={group[0].capturedCards} cardStyle={CardStyle.InPlay}/>
-                        )}
+                {drawn.map(({ cards, ghost }) => (
+                    <Box key={cards[0].uuid} sx={styles.unit}>
+                        <ClarityCardFrame uuid={cards[0].uuid} ghost={ghost}>
+                            {cards.length > 1 ? (
+                                <TokenStack cards={cards}/>
+                            ) : (
+                                <GameCard card={ghost ? withShownDamage(clarity, cards[0], true) : cards[0]} subcards={cards[0].subcards} capturedCards={cards[0].capturedCards} cardStyle={CardStyle.InPlay}/>
+                            )}
+                        </ClarityCardFrame>
                     </Box>
                 ))}
             </Box>

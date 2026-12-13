@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Box } from '@mui/material';
 import { useGame } from '@/app/_contexts/Game.context';
 import BoardPrompt from '@/app/_components/Gameboard/_subcomponents/BoardPrompt';
 import TwinSunsSeat from './TwinSunsSeat';
 import { SeatPosition, seatPositionsFor } from './twinSunsSeats';
+import { ClarityProvider } from './clarity/ClarityContext';
+import ClarityArrows from './clarity/ClarityArrows';
 
 const gridAreas: Record<SeatPosition, string> = {
     [SeatPosition.TopLeft]: 'topLeft',
@@ -24,10 +26,12 @@ const TwinSunsBoard: React.FC = () => {
     const { connectedPlayer, getOpponents } = useGame();
     const seatedPlayers = [connectedPlayer, ...getOpponents(connectedPlayer)];
     const seatPositions = seatPositionsFor(seatedPlayers.length);
+    const tableRef = useRef<HTMLDivElement>(null);
 
     // ----------------Styles----------------//
     const styles = {
         table: {
+            position: 'relative',
             height: '100%',
             boxSizing: 'border-box',
             padding: '0.5rem 0.75rem 0',
@@ -54,17 +58,20 @@ const TwinSunsBoard: React.FC = () => {
     };
 
     return (
-        <Box sx={styles.table} data-testid="twin-suns-table">
-            {seatedPlayers.map((playerId, index) => (
-                <Box key={playerId} sx={{ gridArea: gridAreas[seatPositions[index]], minHeight: 0, minWidth: 0 }}>
-                    <TwinSunsSeat playerId={playerId} position={seatPositions[index]} />
+        <ClarityProvider>
+            <Box sx={styles.table} data-testid="twin-suns-table" ref={tableRef}>
+                {seatedPlayers.map((playerId, index) => (
+                    <Box key={playerId} sx={{ gridArea: gridAreas[seatPositions[index]], minHeight: 0, minWidth: 0 }}>
+                        <TwinSunsSeat playerId={playerId} position={seatPositions[index]} />
+                    </Box>
+                ))}
+                <Box sx={styles.middle} data-testid="twin-suns-prompt">
+                    {/* a little smaller than on the 1v1 board, so it covers less of the bases and details it sits over */}
+                    <BoardPrompt containerSx={{ flex: '0 1 auto', height: 0, minHeight: 0, fontSize: '0.85rem' }} />
                 </Box>
-            ))}
-            <Box sx={styles.middle} data-testid="twin-suns-prompt">
-                {/* a little smaller than on the 1v1 board, so it covers less of the bases and details it sits over */}
-                <BoardPrompt containerSx={{ flex: '0 1 auto', height: 0, minHeight: 0, fontSize: '0.85rem' }} />
+                <ClarityArrows tableRef={tableRef} />
             </Box>
-        </Box>
+        </ClarityProvider>
     );
 };
 
