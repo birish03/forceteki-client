@@ -12,7 +12,7 @@ import {
     removeBotMessage,
 } from '@/app/_components/Lobby/_subcomponents/LobbyBotSeats/LobbyBotSeats';
 import { ILobbyUserProps } from '@/app/_components/Lobby/LobbyTypes';
-import { BotDifficulty } from '@/app/_constants/constants';
+import { BotDifficulty, BotPersona } from '@/app/_constants/constants';
 import { theme } from '@/app/_theme/theme';
 
 const deck = { leader: [], base: [], deckCards: [], sideboard: [] };
@@ -49,6 +49,19 @@ describe('Bot seats in the lobby', () => {
         expect(addBotMessage(BotDifficulty.Normal)).toEqual(['addBot', 'rules']);
         expect(addBotMessage(BotDifficulty.Easy)).toEqual(['addBot', 'random']);
         expect(addBotMessage(BotDifficulty.Hard)).toEqual(['addBot', 'hard']);
+    });
+
+    it('seat a Diplomat by its name', () => {
+        const onAddBot = vi.fn();
+        withTheme(<AddBotControl onAddBot={onAddBot} />);
+
+        for (const name of ['K-2SO', 'IG-88', 'L3-37']) {
+            fireEvent.click(screen.getByRole('button', { name }));
+            fireEvent.click(screen.getByRole('button', { name: 'Add bot' }));
+        }
+
+        expect(onAddBot.mock.calls).toEqual([[BotPersona.K2SO], [BotPersona.IG88], [BotPersona.L337]]);
+        expect(addBotMessage(BotPersona.L337)).toEqual(['addBot', 'diplomat', 'l337']);
     });
 
     it('show a bot\'s difficulty, and give the owner a button to take it out', () => {

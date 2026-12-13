@@ -55,6 +55,16 @@ export enum BotDifficulty {
 
     /** Plays each of its actions out before it chooses, taking a few seconds over each */
     Hard = 'hard',
+
+    /** Hard, with a language model for the table chat: only on a server that has one. Which Diplomat it is, is a {@link BotPersona} */
+    Diplomat = 'diplomat',
+}
+
+/** The Diplomats (forceteki's `BotPersonaName`) */
+export enum BotPersona {
+    K2SO = 'k2so',
+    IG88 = 'ig88',
+    L337 = 'l337',
 }
 
 /** Declared in the order the mod page lists roles. */

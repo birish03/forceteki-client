@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Button, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { ILobbyUserProps } from '@/app/_components/Lobby/LobbyTypes';
-import { BotDifficulty } from '@/app/_constants/constants';
+import { BotDifficulty, BotPersona } from '@/app/_constants/constants';
 import StyledTextField from '@/app/_components/_sharedcomponents/_styledcomponents/StyledTextField';
 import { IUser } from '@/app/_contexts/UserTypes';
 import { parseInputAsDeckData } from '@/app/_utils/checkJson';
@@ -14,10 +14,25 @@ export const botDifficultyLabels: Record<BotDifficulty, string> = {
     [BotDifficulty.Easy]: 'Easy',
     [BotDifficulty.Normal]: 'Normal',
     [BotDifficulty.Hard]: 'Hard',
+    [BotDifficulty.Diplomat]: 'Diplomat',
 };
 
-/** The lobby message that seats a bot of this difficulty in the next empty seat */
-export const addBotMessage = (difficulty: BotDifficulty): [string, BotDifficulty] => ['addBot', difficulty];
+/** What the owner can add: a bot of some difficulty, or one of the Diplomats by name */
+export type BotOption = Exclude<BotDifficulty, BotDifficulty.Diplomat> | BotPersona;
+
+const botOptionLabels: Record<BotOption, string> = {
+    [BotDifficulty.Easy]: 'Easy',
+    [BotDifficulty.Normal]: 'Normal',
+    [BotDifficulty.Hard]: 'Hard',
+    [BotPersona.K2SO]: 'K-2SO',
+    [BotPersona.IG88]: 'IG-88',
+    [BotPersona.L337]: 'L3-37',
+};
+
+const isPersona = (option: BotOption): option is BotPersona => (Object.values(BotPersona) as string[]).includes(option);
+
+/** The lobby message that seats this bot in the next empty seat */
+export const addBotMessage = (option: BotOption): string[] => (isPersona(option) ? ['addBot', BotDifficulty.Diplomat, option] : ['addBot', option]);
 
 /** The lobby message that takes this bot out of the lobby */
 export const removeBotMessage = (botId: string): [string, string] => ['removeBot', botId];
@@ -71,12 +86,12 @@ export const changeBotDeckAsync = async (lobbyId: string, botId: string, deckInp
 };
 
 interface IAddBotControlProps {
-    onAddBot: (difficulty: BotDifficulty) => void;
+    onAddBot: (option: BotOption) => void;
 }
 
 /** In an empty seat, for the lobby's owner: a difficulty to choose, and a button that seats a bot playing it */
 export const AddBotControl: React.FC<IAddBotControlProps> = ({ onAddBot }) => {
-    const [difficulty, setDifficulty] = useState(BotDifficulty.Normal);
+    const [difficulty, setDifficulty] = useState<BotOption>(BotDifficulty.Normal);
 
     // ----------------Styles----------------//
     const styles = {
@@ -109,11 +124,11 @@ export const AddBotControl: React.FC<IAddBotControlProps> = ({ onAddBot }) => {
                 size="small"
                 aria-label="Bot difficulty"
                 value={difficulty}
-                onChange={(_event, value: BotDifficulty | null) => value && setDifficulty(value)}
+                onChange={(_event, value: BotOption | null) => value && setDifficulty(value)}
             >
-                {Object.values(BotDifficulty).map((option) => (
+                {(Object.keys(botOptionLabels) as BotOption[]).map((option) => (
                     <ToggleButton key={option} value={option} sx={styles.toggle}>
-                        {botDifficultyLabels[option]}
+                        {botOptionLabels[option]}
                     </ToggleButton>
                 ))}
             </ToggleButtonGroup>
