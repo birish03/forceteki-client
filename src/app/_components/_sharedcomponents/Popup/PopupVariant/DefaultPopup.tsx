@@ -1,7 +1,7 @@
 import { useGame } from '@/app/_contexts/Game.context';
 import { Box, IconButton, Typography } from '@mui/material';
 import { MouseEvent, useState } from 'react';
-import { BiMinus, BiPlus } from 'react-icons/bi';
+import { BiCheck, BiMinus, BiPlus } from 'react-icons/bi';
 import GradientBorderButton from '@/app/_components/_sharedcomponents/_styledcomponents/GradientBorderButton';
 import {
     containerStyle,
@@ -48,6 +48,9 @@ export const DefaultPopupModal = ({ data }: ButtonProps) => {
                         <GradientBorderButton
                             key={`${button.uuid}:${index}`}
                             fillColor={button.selected ? 'rgba(102, 229, 255, 0.2)' : undefined}
+                            // in a menu whose choices are toggled before Done ("Choose 2 players"), each choice says whether it is selected
+                            aria-pressed={button.selected}
+                            startIcon={button.selected ? <BiCheck /> : undefined}
                             disabled={button.disabled}
                             onClick={() => {
                                 sendGameMessage([button.command, button.arg, button.uuid]);
