@@ -6,6 +6,9 @@ import { useGame } from '@/app/_contexts/Game.context';
 import { unitsInArena } from '@/app/_components/Gameboard/_subcomponents/arenaUnits';
 import { useElementSize } from '@/app/_hooks/useElementSize';
 import { unitCardScale } from './twinSunsSeats';
+import ClarityCardFrame from './clarity/ClarityCardFrame';
+import { useClaritySnapshot, withShownDamage } from './clarity/ClarityContext';
+import { IClarityGhost } from './clarity/ClarityStore';
 
 interface ISeatArenaProps {
     playerId: string;
@@ -43,6 +46,13 @@ export const unitWidthFor = (count: number, width: number, height: number, rowGa
 const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }) => {
     const { gameState, distributionPromptData, getConnectedPlayerPrompt } = useGame();
     const units = unitsInArena(gameState, playerId, arena);
+    const clarity = useClaritySnapshot();
+    // the units defeated by the latest click, drawn where they were until their defeat is shown (the slow mode)
+    const drawn: { card: ICardData; ghost?: IClarityGhost }[] = units.map((card: ICardData) => ({ card }));
+    clarity.ghosts
+        .filter((ghost) => ghost.playerId === playerId && ghost.arena === arena)
+        .sort((first, second) => first.index - second.index)
+        .forEach((ghost) => drawn.splice(Math.min(ghost.index, drawn.length), 0, { card: ghost.card, ghost }));
     const { ref, width, height } = useElementSize<HTMLDivElement>();
     // while damage or healing is being distributed here, room is kept below each row for the buttons under its units,
     // which the arena would otherwise cut off
@@ -51,7 +61,7 @@ const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }
     const rowGap = distributing ? VALUE_ADJUSTER_HEIGHT : GAP;
     const spaceBelow = distributing ? VALUE_ADJUSTER_HEIGHT : 0;
     // before the arena is measured (and where nothing is laid out, as in tests) the units are drawn at full size
-    const unitWidth = width > 0 && height > 0 ? unitWidthFor(units.length, width, height, rowGap, spaceBelow) : MAX_UNIT_WIDTH;
+    const unitWidth = width > 0 && height > 0 ? unitWidthFor(drawn.length, width, height, rowGap, spaceBelow) : MAX_UNIT_WIDTH;
 
     // ----------------Styles----------------//
     const styles = {
@@ -88,9 +98,11 @@ const SeatArena: React.FC<ISeatArenaProps> = ({ playerId, arena, alignToBottom }
     return (
         <Box sx={styles.arena} data-testid={`twin-suns-${arena}-${playerId}`}>
             <Box sx={styles.units} ref={ref}>
-                {units.map((card: ICardData) => (
+                {drawn.map(({ card, ghost }) => (
                     <Box key={card.uuid} sx={styles.unit}>
-                        <GameCard card={card} subcards={card.subcards} capturedCards={card.capturedCards} cardStyle={CardStyle.InPlay}/>
+                        <ClarityCardFrame uuid={card.uuid} ghost={ghost}>
+                            <GameCard card={withShownDamage(clarity, card, !!ghost)} subcards={card.subcards} capturedCards={card.capturedCards} cardStyle={CardStyle.InPlay}/>
+                        </ClarityCardFrame>
                     </Box>
                 ))}
             </Box>

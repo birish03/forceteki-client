@@ -67,6 +67,13 @@ export const leadersByPlayer = (state: any): string[][] => Object.values(state.p
  */
 export const withSpectatorSummary = (state: any, count: number): any => ({ ...state, spectatorSummary: { count } });
 
+/**
+ * The state as the server's Lobby sends it in a Twin Suns game: the Lobby adds `clarity` (the action under way, the
+ * lobby's slow mode while it is on, and the bots' picks while it shows them) on top of what the engine's `getState`
+ * returns, so no capture has it. Its fields are forceteki's `IClarityState`.
+ */
+export const withClarity = (state: any, clarity: { actionNumber: number; slowMode: any; botPicks: any }): any => ({ ...state, clarity });
+
 /** Which player's seat a participant's state is read from, as GameProvider decides it. */
 const seatOf = (state: any, participant: Participant) => {
     const playerIds = Object.keys(state.players);
