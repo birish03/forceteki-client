@@ -31,7 +31,7 @@ export const MoveNoteForm: React.FC<IMoveNoteFormProps> = ({ onSend }) => {
         panel: {
             position: 'fixed',
             left: '8px',
-            bottom: '8px',
+            top: '8px',
             width: open ? '320px' : 'auto',
             zIndex: 30,
             p: open ? 1.5 : 0.5,
