@@ -178,7 +178,10 @@ const Players: React.FC<IPlayersProps> = ({ isLobbyView }) => {
                     )}
                     {renderTeamPicker(slotUser)}
                     {!slotUser && showBotControls && (
-                        <AddBotControl onAddBot={(difficulty) => sendLobbyMessage(addBotMessage(difficulty))} />
+                        <AddBotControl
+                            diplomatAllowed={!!lobbyState?.diplomatAllowed}
+                            onAddBot={(difficulty) => sendLobbyMessage(addBotMessage(difficulty))}
+                        />
                     )}
                     <Box sx={[leadersStyle, !!secondLeader && overlappingLeadersStyle]}>
                         <LeaderBaseCard

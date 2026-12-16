@@ -17,6 +17,8 @@ import { isSelfHosted } from '@/app/_utils/selfHosted';
 import TwinSunsBoard from '../_components/Gameboard/TwinSunsBoard/TwinSunsBoard';
 import EliminatedBanner from '../_components/Gameboard/_subcomponents/TwinSuns/EliminatedBanner';
 import BotWatchPanel from '../_components/Gameboard/BotWatchPanel/BotWatchPanel';
+import MoveNoteBox from '../_components/Gameboard/MoveNoteBox/MoveNoteBox';
+import MoveNowButton from '../_components/Gameboard/MoveNowButton/MoveNowButton';
 import { winnersAreOneTeam } from '@/app/_utils/teams';
 
 const GameBoard = () => {
@@ -248,6 +250,10 @@ const GameBoard = () => {
             )}
             {/* development: the person watching a game of bots, and only they, are sent its bots' settings */}
             {isSpectator && gameState.botWatch && <BotWatchPanel />}
+            {/* the play test: a player's notes on moves, saved on the server to teach and test the bots */}
+            {!isSpectator && !winners && lobbyState?.moveNotesAllowed && <MoveNoteBox />}
+            {/* a game with bots: while one thinks, a player may have it move now */}
+            {!isSpectator && !winners && <MoveNowButton />}
             <PopupShell sidebarOpen={sidebarOpen}/>
             {isPreferenceOpen && <PreferencesComponent
                 sidebarOpen={sidebarOpen}

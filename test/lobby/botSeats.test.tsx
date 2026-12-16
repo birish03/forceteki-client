@@ -12,7 +12,7 @@ import {
     removeBotMessage,
 } from '@/app/_components/Lobby/_subcomponents/LobbyBotSeats/LobbyBotSeats';
 import { ILobbyUserProps } from '@/app/_components/Lobby/LobbyTypes';
-import { BotDifficulty } from '@/app/_constants/constants';
+import { BotDifficulty, BotPersona } from '@/app/_constants/constants';
 import { theme } from '@/app/_theme/theme';
 
 const deck = { leader: [], base: [], deckCards: [], sideboard: [] };
@@ -37,7 +37,7 @@ describe('Bot seats in the lobby', () => {
 
     it('seat a bot of the difficulty chosen, Normal unless the owner picks Easy or Hard', () => {
         const onAddBot = vi.fn();
-        withTheme(<AddBotControl onAddBot={onAddBot} />);
+        withTheme(<AddBotControl diplomatAllowed={false} onAddBot={onAddBot} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'Add bot' }));
         fireEvent.click(screen.getByRole('button', { name: 'Easy' }));
@@ -49,6 +49,32 @@ describe('Bot seats in the lobby', () => {
         expect(addBotMessage(BotDifficulty.Normal)).toEqual(['addBot', 'rules']);
         expect(addBotMessage(BotDifficulty.Easy)).toEqual(['addBot', 'random']);
         expect(addBotMessage(BotDifficulty.Hard)).toEqual(['addBot', 'hard']);
+    });
+
+    it('seat a Diplomat by its name', () => {
+        const onAddBot = vi.fn();
+        withTheme(<AddBotControl diplomatAllowed={true} onAddBot={onAddBot} />);
+
+        for (const name of ['K-2SO', 'IG-88', 'L3-37']) {
+            fireEvent.click(screen.getByRole('button', { name }));
+            fireEvent.click(screen.getByRole('button', { name: 'Add bot' }));
+        }
+
+        expect(onAddBot.mock.calls).toEqual([[BotPersona.K2SO], [BotPersona.IG88], [BotPersona.L337]]);
+        expect(addBotMessage(BotPersona.L337)).toEqual(['addBot', 'diplomat', 'l337']);
+    });
+
+    it('offer no Diplomat while the server has no language model free for one', () => {
+        const onAddBot = vi.fn();
+        const { rerender } = withTheme(<AddBotControl diplomatAllowed={true} onAddBot={onAddBot} />);
+        fireEvent.click(screen.getByRole('button', { name: 'K-2SO' }));
+
+        // someone else seats one: the owner is offered Hard in its place
+        rerender(<ThemeProvider theme={theme}><AddBotControl diplomatAllowed={false} onAddBot={onAddBot} /></ThemeProvider>);
+        expect(screen.queryByRole('button', { name: 'K-2SO' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Add bot' }));
+
+        expect(onAddBot.mock.calls).toEqual([[BotDifficulty.Hard]]);
     });
 
     it('show a bot\'s difficulty, and give the owner a button to take it out', () => {
