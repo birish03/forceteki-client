@@ -1,0 +1,181 @@
+import React, { useRef, useState } from 'react';
+import { Box, Portal, Typography } from '@mui/material';
+import { CardStyle } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
+import { useCardImageLocale } from '@/app/_contexts/CardImageLocale.context';
+import { useImageLoadStatus } from '@/app/_hooks/useImageLoadStatus';
+import { ILimitedCard, LimitedCardType } from '@/app/_utils/limited';
+import { s3CardImageURL } from '@/app/_utils/s3Utils';
+
+const rarityNames: Record<string, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', L: 'Legendary', S: 'Special' };
+
+interface ICardFaceProps {
+    card: ILimitedCard;
+}
+
+/** The card's picture, or its text where there is none */
+const CardFace: React.FC<ICardFaceProps> = ({ card }) => {
+    const locale = useCardImageLocale();
+    const url = s3CardImageURL({ id: card.id, count: 1 }, locale, card.type === LimitedCardType.Leader ? CardStyle.PlainLeader : CardStyle.Plain);
+    const { status, imgProps } = useImageLoadStatus(url);
+
+    if (status === 'error') {
+        return (
+            <Box sx={{ position: 'absolute', inset: 0, padding: '0.4rem', overflow: 'hidden', backgroundColor: '#1d2733', color: 'white', textAlign: 'left' }}>
+                <Typography sx={{ fontSize: '0.75rem', fontWeight: 700, lineHeight: 1.2 }}>{card.title}</Typography>
+                {card.subtitle && <Typography sx={{ fontSize: '0.65rem' }}>{card.subtitle}</Typography>}
+                <Typography sx={{ fontSize: '0.65rem', opacity: 0.8 }}>
+                    {[`Cost ${card.cost}`, card.power != null && card.hp != null ? `${card.power}/${card.hp}` : null, ...card.aspects].filter(Boolean).join(', ')}
+                </Typography>
+                <Typography sx={{ fontSize: '0.6rem', marginTop: '0.25rem' }}>{card.text}</Typography>
+            </Box>
+        );
+    }
+    return (
+        <Box
+            component="img"
+            {...imgProps}
+            src={url}
+            alt=""
+            draggable={false}
+            sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: status === 'loaded' ? 1 : 0, transition: 'opacity 0.15s' }}
+        />
+    );
+};
+
+const isLandscape = (card: ILimitedCard) => card.type === LimitedCardType.Leader || card.type === LimitedCardType.Base;
+
+interface ILimitedCardTileProps {
+    card: ILimitedCard;
+    count?: number;
+
+    /** How much more it costs with the deck's leader and base */
+    penalty?: number;
+    selected?: boolean;
+    foil?: boolean;
+    disabled?: boolean;
+
+    /** What clicking it does, for screen readers and tests: `Take`, `Add to deck`, … */
+    action?: string;
+    width?: string;
+    onClick?: () => void;
+    onDoubleClick?: () => void;
+}
+
+/** A card to look at, click and enlarge: pointing at it shows it large beside it, and on a touch screen its corner does */
+const LimitedCardTile: React.FC<ILimitedCardTileProps> = ({
+    card, count = 1, penalty = 0, selected = false, foil = false, disabled = false, action, width = '100%', onClick, onDoubleClick,
+}) => {
+    const tile = useRef<HTMLDivElement | null>(null);
+    const [previewLeft, setPreviewLeft] = useState<string | null>(null);
+
+    const showPreview = () => {
+        const rect = tile.current?.getBoundingClientRect();
+        if (rect) {
+            // on the side of the screen the card is not on
+            setPreviewLeft(rect.left + rect.width / 2 < window.innerWidth / 2 ? 'auto' : '1rem');
+        }
+    };
+    const hidePreview = () => setPreviewLeft(null);
+    const name = `${card.title}${card.subtitle ? `, ${card.subtitle}` : ''}`;
+
+    // ----------------Styles----------------//
+    const styles = {
+        tile: {
+            position: 'relative',
+            width,
+            aspectRatio: isLandscape(card) ? '7 / 5' : '5 / 7',
+            borderRadius: '6%',
+            overflow: 'hidden',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            cursor: onClick && !disabled ? 'pointer' : 'default',
+            outline: selected ? '3px solid var(--selection-green)' : foil ? '2px solid rgba(190, 170, 255, 0.9)' : 'none',
+            opacity: disabled ? 0.5 : 1,
+            transition: 'transform 0.12s',
+            border: 0,
+            padding: 0,
+            '&:hover': onClick && !disabled ? { transform: 'translateY(-3px)' } : {},
+            '&:focus-visible': { outline: '3px solid white' },
+        },
+        badge: {
+            position: 'absolute',
+            zIndex: 1,
+            padding: '0 0.4rem',
+            borderRadius: '8px',
+            fontSize: '0.8rem',
+            fontWeight: 700,
+            lineHeight: 1.5,
+            color: 'white',
+            pointerEvents: 'none',
+        },
+        enlarge: {
+            display: 'none',
+            '@media (hover: none)': { display: 'block' },
+            position: 'absolute',
+            right: 2,
+            bottom: 2,
+            zIndex: 2,
+            width: '1.9rem',
+            height: '1.9rem',
+            border: 0,
+            borderRadius: '50%',
+            backgroundColor: 'rgba(0, 0, 0, 0.75)',
+            color: 'white',
+            fontSize: '0.95rem',
+        },
+        preview: {
+            position: 'fixed',
+            top: '50%',
+            left: previewLeft ?? 0,
+            right: previewLeft === 'auto' ? '1rem' : 'auto',
+            transform: 'translateY(-50%)',
+            width: isLandscape(card) ? 'min(30rem, 90vw)' : 'min(22rem, 80vw)',
+            aspectRatio: isLandscape(card) ? '7 / 5' : '5 / 7',
+            borderRadius: '16px',
+            overflow: 'hidden',
+            zIndex: 1500,
+            pointerEvents: 'none',
+            boxShadow: '0 8px 40px rgba(0, 0, 0, 0.8)',
+        },
+    };
+
+    return (
+        <Box
+            ref={tile}
+            onPointerEnter={(event) => event.pointerType === 'mouse' && showPreview()}
+            onPointerLeave={hidePreview}
+            sx={{ position: 'relative', width }}
+        >
+            <Box
+                component="button"
+                type="button"
+                aria-label={action ? `${action} ${name}` : name}
+                aria-pressed={onClick ? selected : undefined}
+                title={`${name} (${rarityNames[card.rarity]})`}
+                disabled={disabled}
+                onClick={onClick}
+                onDoubleClick={onDoubleClick}
+                sx={{ ...styles.tile, width: '100%', display: 'block' }}
+            >
+                <CardFace card={card} />
+                {count > 1 && <Box sx={{ ...styles.badge, top: 4, left: 4, backgroundColor: 'rgba(0, 0, 0, 0.8)' }}>×{count}</Box>}
+                {penalty > 0 && <Box sx={{ ...styles.badge, top: 4, right: 4, backgroundColor: 'rgba(190, 40, 40, 0.9)' }}>+{penalty}</Box>}
+            </Box>
+            <Box
+                component="button"
+                type="button"
+                aria-label={`Enlarge ${name}`}
+                onClick={() => (previewLeft == null ? showPreview() : hidePreview())}
+                sx={styles.enlarge}
+            >
+                ⤢
+            </Box>
+            {previewLeft != null && (
+                <Portal>
+                    <Box sx={styles.preview} data-testid="card-preview"><CardFace card={card} /></Box>
+                </Portal>
+            )}
+        </Box>
+    );
+};
+
+export default LimitedCardTile;
