@@ -221,10 +221,11 @@ export const inviteLink = (event: ILimitedEvent) => `${window.location.origin}${
 
 /**
  * How long to wait before asking the server for the table again: a moment while friends could change it, and longer with
- * only bots, when all that can happen is a friend joining a Sealed event late.
+ * only bots, when all that can happen is a friend joining a Sealed event late. A game the player has just left takes the
+ * server a moment to end, and its result should show soon.
  */
 export function pollDelayMs(event: ILimitedEvent): number {
-    if (event.isStarted && event.opponents.every(({ isBot }) => isBot)) {
+    if (event.isStarted && !event.game && event.opponents.every(({ isBot }) => isBot)) {
         return 10_000;
     }
     const waitsForPicks = event.draft != null && !event.canBuild && event.draft.pack.length === 0;

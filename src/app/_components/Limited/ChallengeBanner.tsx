@@ -27,8 +27,8 @@ const ChallengeBanner: React.FC<IChallengeBannerProps> = ({ event, isBusy, probl
                 sx={{ ...panelSx, ...rowSx, justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'rgba(12, 44, 68, 0.96)', borderColor: '#2a86c8' }}
             >
                 <Box>
-                    <Typography sx={{ fontWeight: 700 }}>{isReceived ? `${opponent.name} wants to play you` : `You asked ${opponent.name} for a game`}</Typography>
-                    <Typography sx={{ fontSize: '0.9rem', opacity: 0.85 }}>
+                    <Typography sx={{ margin: 0, fontWeight: 700 }}>{isReceived ? `${opponent.name} wants to play you` : `You asked ${opponent.name} for a game`}</Typography>
+                    <Typography sx={{ margin: 0, fontSize: '0.9rem', opacity: 0.85 }}>
                         {isReceived ? problem ? `Finish your deck first. ${problem}` : 'Your deck is ready.' : answer}
                     </Typography>
                 </Box>

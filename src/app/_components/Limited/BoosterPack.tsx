@@ -34,7 +34,8 @@ const BoosterPack: React.FC<IBoosterPackProps> = ({ set, setName, label, opensIt
 
     // ----------------Styles----------------//
     const hue = hueOf(set);
-    const foil = `linear-gradient(120deg, hsl(${hue} 70% 16%), hsl(${hue} 75% 34%) 28%, hsl(${hue} 85% 62%) 46%, hsl(${(hue + 40) % 360} 75% 36%) 62%, hsl(${(hue + 40) % 360} 70% 15%))`;
+    const nextHue = (hue + 330) % 360;
+    const foil = `linear-gradient(120deg, hsl(${hue} 70% 16%), hsl(${hue} 75% 34%) 28%, hsl(${hue} 85% 62%) 46%, hsl(${nextHue} 75% 36%) 62%, hsl(${nextHue} 70% 15%))`;
     const crimp = 'repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 2px, rgba(0, 0, 0, 0.25) 2px 5px)';
     const styles = {
         pack: {
@@ -104,9 +105,9 @@ const BoosterPack: React.FC<IBoosterPackProps> = ({ set, setName, label, opensIt
         >
             <Box sx={styles.top} />
             <Box sx={styles.body}>
-                <Typography sx={{ fontSize: '2.6rem', fontWeight: 800, letterSpacing: '0.12em', lineHeight: 1, textShadow: '0 2px 8px rgba(0, 0, 0, 0.6)' }}>{set}</Typography>
-                <Typography sx={{ fontSize: '1rem', fontWeight: 600, textAlign: 'center', padding: '0 0.75rem', textShadow: '0 1px 4px rgba(0, 0, 0, 0.7)' }}>{setName}</Typography>
-                <Typography sx={{ fontSize: '0.8rem', opacity: 0.85 }}>{label}</Typography>
+                <Typography sx={{ fontSize: '2.6rem', fontWeight: 800, letterSpacing: '0.12em', lineHeight: 1, margin: 0, textShadow: '0 2px 8px rgba(0, 0, 0, 0.6)' }}>{set}</Typography>
+                <Typography sx={{ margin: 0, fontSize: '1rem', fontWeight: 600, textAlign: 'center', padding: '0 0.75rem', textShadow: '0 1px 4px rgba(0, 0, 0, 0.7)' }}>{setName}</Typography>
+                <Typography sx={{ margin: 0, fontSize: '0.8rem', opacity: 0.85 }}>{label}</Typography>
             </Box>
             {isTearing && <Box sx={styles.flash} />}
         </Box>

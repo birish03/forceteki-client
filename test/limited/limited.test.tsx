@@ -360,6 +360,7 @@ describe('Sealed and Draft', () => {
     it('ask the server more often while friends pick than with only bots', () => {
         const draft = { stage: DraftStage.Cards, round: 1, pickNumber: 5, picksThisRound: 2, passesLeft: true, pack: [] };
         expect(pollDelayMs(sealedEvent)).toBe(10_000);
+        expect(pollDelayMs({ ...sealedEvent, game: { opponent: 'Droid 1', isNew: false } })).toBe(2000);
         expect(pollDelayMs({ ...sealedEvent, opponents: withBen() })).toBe(2000);
         expect(pollDelayMs({ ...sealedEvent, opponents: withBen(), canBuild: false, draft })).toBe(1000);
         expect([['Ann'], ['Ann', 'Ben'], ['Ann', 'Ben', 'Cleo']].map(joinNames)).toEqual(['Ann', 'Ann and Ben', 'Ann, Ben and Cleo']);

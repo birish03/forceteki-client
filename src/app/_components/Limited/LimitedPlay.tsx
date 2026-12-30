@@ -113,17 +113,19 @@ const LimitedPlay: React.FC<ILimitedPlayProps> = ({ event, deck, isBusy, onPlayB
                 </Box>
             )}
 
-            <Box sx={{ ...panelSx, ...rowSx }}>
+            <Box sx={{ ...panelSx, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {event.kind === LimitedKind.Sealed && bots.length > 0 && (
-                    <>
+                    <Box sx={rowSx}>
                         <InviteLink event={event} />
-                        <Typography sx={{ ...hintSx, flex: '1 1 18rem' }}>A friend can still join: they open six packs of their own, and take a bot&apos;s seat.</Typography>
-                    </>
+                        <Typography sx={{ ...hintSx, flex: '1 1 12rem' }}>A friend can still join: they open six packs of their own, and take a bot&apos;s seat.</Typography>
+                    </Box>
                 )}
-                <Button variant="outlined" disabled={isDisabled} onClick={onOpenLobby}>Open a lobby</Button>
-                <Typography sx={{ ...hintSx, flex: '1 1 18rem' }}>
-                    For a friend with cards from another table: they use Copy deck there, and paste it in the lobby.
-                </Typography>
+                <Box sx={rowSx}>
+                    <Button variant="outlined" disabled={isDisabled} onClick={onOpenLobby}>Open a lobby</Button>
+                    <Typography sx={{ ...hintSx, flex: '1 1 12rem' }}>
+                        For a friend with cards from another table: they use Copy deck there, and paste it in the lobby.
+                    </Typography>
+                </Box>
             </Box>
         </>
     );

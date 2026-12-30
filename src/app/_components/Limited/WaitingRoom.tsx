@@ -43,8 +43,8 @@ const WaitingRoom: React.FC<IWaitingRoomProps> = ({ event, isBusy, onBegin }) =>
                                 backgroundColor: person ? 'rgba(31, 111, 168, 0.35)' : 'transparent',
                             }}
                         >
-                            <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere', color: person ? 'white' : 'rgba(255, 255, 255, 0.6)' }}>{person?.name ?? 'Free'}</Typography>
-                            <Typography sx={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.7)' }}>{person?.note ?? 'or a bot'}</Typography>
+                            <Typography sx={{ margin: 0, fontWeight: 600, overflowWrap: 'anywhere', color: person ? 'white' : 'rgba(255, 255, 255, 0.6)' }}>{person?.name ?? 'Free'}</Typography>
+                            <Typography sx={{ margin: 0, fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.7)' }}>{person?.note ?? 'or a bot'}</Typography>
                         </Box>
                     );
                 })}

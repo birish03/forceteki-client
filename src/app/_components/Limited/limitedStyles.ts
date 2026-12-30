@@ -8,8 +8,8 @@ export const panelSx = {
     color: 'white',
 } as const;
 
-export const headingSx = { fontSize: '1.25rem', fontWeight: 700, color: 'white' } as const;
-export const hintSx = { color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.95rem' } as const;
+export const headingSx = { margin: 0, fontSize: '1.25rem', fontWeight: 700, color: 'white' } as const;
+export const hintSx = { margin: 0, color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.95rem' } as const;
 
 export const rowSx = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.6rem' } as const;
 

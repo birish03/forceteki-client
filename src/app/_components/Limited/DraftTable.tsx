@@ -19,10 +19,8 @@ const describeRound = (draft: IDraftState) => (draft.stage === DraftStage.Leader
     ? `Leaders: pick ${draft.picksThisRound + 1} of 3`
     : `Pack ${draft.round} of 3: pick ${draft.picksThisRound + 1}`);
 
-const describeOpponent = ({ isBot, isPicking, letsBotPick, presence }: ILimitedOpponent) => {
-    if (isBot) {
-        return 'bot';
-    }
+/** What a person at the table is doing; a bot has always picked */
+const describePerson = ({ isPicking, letsBotPick, presence }: ILimitedOpponent) => {
     if (letsBotPick) {
         return 'away: a bot picks for them';
     }
@@ -130,8 +128,12 @@ const DraftTable: React.FC<IDraftTableProps> = ({ event, isPicking, onPick, onLe
                 <Box sx={cardGridSx('13rem')}>
                     {event.opponents.map((opponent) => (
                         <Box key={opponent.seat}>
-                            <Typography sx={{ fontSize: '0.9rem', fontWeight: 600 }}>{opponent.name}</Typography>
-                            <Typography sx={{ fontSize: '0.8rem', color: opponent.isPicking ? '#ffd54a' : 'rgba(255, 255, 255, 0.7)' }}>{describeOpponent(opponent)}</Typography>
+                            <Typography sx={{ margin: 0, fontSize: '0.9rem', fontWeight: 600 }}>
+                                {opponent.name}
+                                {!opponent.isBot && (
+                                    <Box component="span" sx={{ fontWeight: 400, color: opponent.isPicking ? '#ffd54a' : 'rgba(255, 255, 255, 0.7)' }}> {describePerson(opponent)}</Box>
+                                )}
+                            </Typography>
                             <Box sx={{ display: 'flex', gap: '0.25rem' }}>
                                 {opponent.leaders.map((leader, index) => <LimitedCardTile key={index} card={leader} width="33%" />)}
                             </Box>

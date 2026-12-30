@@ -77,6 +77,13 @@ const LimitedCardTile: React.FC<ILimitedCardTileProps> = ({
         }
     };
     const hidePreview = () => setPreviewLeft(null);
+
+    /** Only a mouse that moves asks for a card: one lying still where a new pack is dealt would cover it with its first card */
+    const handlePointerMove = ({ pointerType, movementX, movementY }: React.PointerEvent) => {
+        if (previewLeft == null && pointerType === 'mouse' && (movementX !== 0 || movementY !== 0)) {
+            showPreview();
+        }
+    };
     const name = `${card.title}${card.subtitle ? `, ${card.subtitle}` : ''}`;
 
     // ----------------Styles----------------//
@@ -142,7 +149,7 @@ const LimitedCardTile: React.FC<ILimitedCardTileProps> = ({
     return (
         <Box
             ref={tile}
-            onPointerEnter={(event) => event.pointerType === 'mouse' && showPreview()}
+            onPointerMove={handlePointerMove}
             onPointerLeave={hidePreview}
             sx={{ position: 'relative', width }}
         >
