@@ -1,8 +1,8 @@
 import type { IUser } from '@/app/_contexts/UserTypes';
-import { BotDifficulty } from '@/app/_constants/constants';
+import { BotDifficulty, SwuGameFormat } from '@/app/_constants/constants';
 import { getUserPayload } from '@/app/_utils/ServerAndLocalStorageUtils';
 
-/** Sealed and Draft against bots, as the server runs them (forceteki's `server/limited/`) */
+/** Sealed and Draft, as the server runs them (forceteki's `server/limited/`): a table of eight, of people and bots */
 export enum LimitedKind {
     Sealed = 'sealed',
     Draft = 'draft',
@@ -65,18 +65,63 @@ export interface IDraftState {
     pack: ILimitedCard[];
 }
 
+export enum LimitedPresence {
+    Here = 'here',
+
+    /** Their browser has not asked for the table for a while */
+    Away = 'away',
+    Playing = 'playing',
+}
+
+/** Someone else at the table: a person or a bot */
 export interface ILimitedOpponent {
+
+    /** Counted from this player's left */
     seat: number;
     name: string;
+    isBot: boolean;
+    isHost: boolean;
     leaders: ILimitedCard[];
-    played: boolean;
+    presence: LimitedPresence;
+
+    /** Whether the draft waits for them */
+    isPicking: boolean;
+    letsBotPick: boolean;
+    challenge: 'sent' | 'received' | null;
+
+    /** This player's games against them */
+    won: number;
+    lost: number;
+    drawn: number;
+}
+
+/** A game this player is in and has not finished */
+export interface ILimitedGame {
+
+    /** Null while nobody else is there */
+    opponent: string | null;
+
+    /** Whether they have yet to come to it */
+    isNew: boolean;
 }
 
 export interface ILimitedEvent {
+
+    /** Also what a friend joins the table by */
     id: string;
+    version: string;
     kind: LimitedKind;
     set: string;
     setName: string;
+
+    /** Whether the packs are open; before that, the table waits for friends */
+    isStarted: boolean;
+    isHost: boolean;
+    name: string;
+    wins: number;
+    losses: number;
+    letsBotPick: boolean;
+    game: ILimitedGame | null;
     boosters?: IBooster[];
     draft?: IDraftState;
     pool: ILimitedPool;
@@ -125,26 +170,83 @@ async function postAsync<T>(route: string, user: IUser | null, body: object = {}
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-        throw new LimitedApiError(result.message ?? 'Something went wrong on the server.', response.status);
+        // the deck validator answers with `errors` rather than a message
+        throw new LimitedApiError(result.message ?? (result.errors ? 'The server does not accept that deck.' : 'Something went wrong on the server.'), response.status);
     }
     return result;
 }
 
-export const getLimitedStateAsync = (user: IUser | null) =>
-    postAsync<{ sets: ILimitedSet[]; event: ILimitedEvent | null }>('state', user);
+interface ILimitedState {
+    isUnchanged?: undefined;
+    sets: ILimitedSet[];
+    event: ILimitedEvent | null;
+}
 
-export const startLimitedAsync = async (user: IUser | null, kind: LimitedKind, set: string) =>
-    (await postAsync<{ event: ILimitedEvent }>('start', user, { kind, set })).event;
+/** The player's table and the sets there are; with the `version` the page shows, only whether that is still how it is */
+export const getLimitedStateAsync = (user: IUser | null, version?: string) =>
+    postAsync<ILimitedState | { isUnchanged: true }>('state', user, { version });
 
-export const pickLimitedCardAsync = async (user: IUser | null, eventId: string, pickNumber: number, cardId: string) =>
-    (await postAsync<{ event: ILimitedEvent }>('pick', user, { eventId, pickNumber, cardId })).event;
+/** What a player does at their table, and what the server needs to know for it */
+interface ILimitedActions {
+    start: { kind: LimitedKind; set: string; withFriends: boolean };
+    join: { tableId: string };
+    begin: { eventId: string };
+    leave: { eventId: string };
+    pick: { eventId: string; pickNumber: number; cardId: string };
+
+    /** `seat` 0 is the player's own */
+    'let-bot-pick': { eventId: string; seat: number; on: boolean };
+
+    /** A game with a bot; without an opponent, a lobby for a friend from another table */
+    play: { eventId: string; deck: ILimitedDeckChoice; opponentSeat?: number; strategy?: BotDifficulty };
+
+    /** Asks a person for a game, or accepts theirs. `isUpdate` only changes the deck of one that still stands */
+    challenge: { eventId: string; deck: ILimitedDeckChoice; seat: number; isUpdate?: boolean };
+
+    /** Takes back a challenge, or turns one down */
+    'end-challenge': { eventId: string; seat: number };
+}
+
+/** Does something at the table, and answers with the table after it: null once the player has left */
+export const actLimitedAsync = async <TAction extends keyof ILimitedActions>(user: IUser | null, action: TAction, body: ILimitedActions[TAction]) =>
+    (await postAsync<{ event: ILimitedEvent | null }>(action, user, body)).event;
 
 export const suggestLimitedDeckAsync = async (user: IUser | null, eventId: string) =>
     (await postAsync<{ deck: ILimitedDeckChoice }>('suggest-deck', user, { eventId })).deck;
 
-/** Opens a private lobby with the deck, against the bot in the seat given, or for a friend to join if none is */
-export const playLimitedAsync = (user: IUser | null, eventId: string, deck: ILimitedDeckChoice, opponent?: { seat: number; difficulty: BotDifficulty }) =>
-    postAsync<{ success: boolean }>('play', user, { eventId, deck, ...(opponent ? { opponentSeat: opponent.seat, strategy: opponent.difficulty } : {}) });
+/** The query parameter an invitation to a table carries its id in */
+export const InviteParam = 'table';
+
+export const inviteLink = (event: ILimitedEvent) => `${window.location.origin}${LimitedPath}?${InviteParam}=${event.id}`;
+
+/**
+ * How long to wait before asking the server for the table again: a moment while friends could change it, and longer with
+ * only bots, when all that can happen is a friend joining a Sealed event late.
+ */
+export function pollDelayMs(event: ILimitedEvent): number {
+    if (event.isStarted && event.opponents.every(({ isBot }) => isBot)) {
+        return 10_000;
+    }
+    const waitsForPicks = event.draft != null && !event.canBuild && event.draft.pack.length === 0;
+    return waitsForPicks ? 1000 : 2000;
+}
+
+/** Names in a sentence: `Ann`, `Ann and Ben`, `Ann, Ben and Cleo` */
+export const joinNames = (names: readonly string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+/** The page with a player's table, cards and deck */
+export const LimitedPath = '/limited';
+
+export const isLimitedLobby = (lobbyState: { gameFormat?: string; isPrivate?: boolean } | null | undefined) =>
+    lobbyState?.gameFormat === SwuGameFormat.Limited && !!lobbyState.isPrivate;
+
+/** The page a player goes to when they leave a game or its lobby: their Sealed or Draft deck if they played with one */
+export const pathAfterGame = (lobbyState: Parameters<typeof isLimitedLobby>[0]) => (isLimitedLobby(lobbyState) ? LimitedPath : '/');
+
+const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
+
+/** `2 wins, 1 loss` */
+export const describeRecord = (wins: number, losses: number) => `${count(wins, 'win', 'wins')}, ${count(losses, 'loss', 'losses')}`;
 
 const DeckStorageKey = 'limitedDeck';
 

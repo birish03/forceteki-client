@@ -5,6 +5,7 @@ import { useCardImageLocale } from '@/app/_contexts/CardImageLocale.context';
 import { useImageLoadStatus } from '@/app/_hooks/useImageLoadStatus';
 import { ILimitedCard, LimitedCardType } from '@/app/_utils/limited';
 import { s3CardImageURL } from '@/app/_utils/s3Utils';
+import { foilShineSx } from './packAnimations';
 
 const rarityNames: Record<string, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', L: 'Legendary', S: 'Special' };
 
@@ -88,7 +89,7 @@ const LimitedCardTile: React.FC<ILimitedCardTileProps> = ({
             overflow: 'hidden',
             backgroundColor: 'rgba(0, 0, 0, 0.5)',
             cursor: onClick && !disabled ? 'pointer' : 'default',
-            outline: selected ? '3px solid var(--selection-green)' : foil ? '2px solid rgba(190, 170, 255, 0.9)' : 'none',
+            outline: selected ? '3px solid var(--selection-green)' : 'none',
             opacity: disabled ? 0.5 : 1,
             transition: 'transform 0.12s',
             border: 0,
@@ -157,6 +158,8 @@ const LimitedCardTile: React.FC<ILimitedCardTileProps> = ({
                 sx={{ ...styles.tile, width: '100%', display: 'block' }}
             >
                 <CardFace card={card} />
+                {foil && <Box sx={foilShineSx} />}
+                {foil && <Box sx={{ ...styles.badge, bottom: 4, left: 4, color: '#1a1030', background: 'linear-gradient(100deg, #ffd9f5, #cfe6ff, #d8ffe4)' }}>Foil</Box>}
                 {count > 1 && <Box sx={{ ...styles.badge, top: 4, left: 4, backgroundColor: 'rgba(0, 0, 0, 0.8)' }}>×{count}</Box>}
                 {penalty > 0 && <Box sx={{ ...styles.badge, top: 4, right: 4, backgroundColor: 'rgba(190, 40, 40, 0.9)' }}>+{penalty}</Box>}
             </Box>

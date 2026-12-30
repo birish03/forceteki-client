@@ -137,7 +137,7 @@ const SelfHostedHome: React.FC = () => {
                     <Box sx={styles.nicknameRow}>
                         <Box>
                             <Typography sx={styles.label}>Sealed and Draft</Typography>
-                            <Typography sx={styles.cosmeticsHint}>Open packs, build a deck, and play bots or a friend</Typography>
+                            <Typography sx={styles.cosmeticsHint}>Open packs, build a deck, and play friends or bots</Typography>
                         </Box>
                         <Button variant="contained" onClick={() => router.push('/limited')} data-testid="self-hosted-limited">Open packs</Button>
                     </Box>

@@ -11,6 +11,7 @@ import {
 } from '../Popup.styles';
 import PreferenceButton from '@/app/_components/_sharedcomponents/Preferences/_subComponents/PreferenceButton';
 import { GamesToWinMode } from '@/app/_constants/constants';
+import { isLimitedLobby, pathAfterGame } from '@/app/_utils/limited';
 
 interface LeaveGamePopupProps {
     uuid: string;
@@ -28,7 +29,7 @@ export const LeaveGamePopupModule = ({ uuid }: LeaveGamePopupProps) => {
     const handleConfirm = () => {
         sendMessage('manualDisconnect');
         closePopup(uuid);
-        router.push('/');
+        router.push(pathAfterGame(lobbyState));
     };
 
     const handleCancel = () => {
@@ -38,12 +39,12 @@ export const LeaveGamePopupModule = ({ uuid }: LeaveGamePopupProps) => {
     // Determine the appropriate leave message
     const getLeaveMessage = () => {
         if (hasWinner) {
-            return 'Leave the game and return to homescreen?';
+            return isLimitedLobby(lobbyState) ? 'Leave the game and go back to your deck?' : 'Leave the game and return to homescreen?';
         }
         if (isBo3Mode) {
             return 'Leaving the game will concede the best-of-three set.';
         }
-        return 'Leaving the game will concede.';
+        return isLimitedLobby(lobbyState) ? 'Leaving the game will concede. You go back to your deck.' : 'Leaving the game will concede.';
     };
 
     return (

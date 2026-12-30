@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import Players from '../_components/Lobby/Players/Players';
 import Deck from '../_components/Lobby/Deck/Deck';
 import SetUp from '../_components/Lobby/SetUp/SetUp';
+import LimitedMatchWaiting from '../_components/Limited/LimitedMatchWaiting';
 import LobbyConcededPopup from '../_components/Lobby/_subcomponents/LobbyConcededPopup/LobbyConcededPopup';
 import { useGame } from '@/app/_contexts/Game.context';
 import { s3ImageURL } from '@/app/_utils/s3Utils';
@@ -38,6 +39,10 @@ const Lobby = () => {
 
     if(!lobbyState){
         return null;
+    }
+    // a game from a Sealed or Draft table starts by itself: there is nothing to set up here
+    if (lobbyState.isLimitedMatch) {
+        return <LimitedMatchWaiting />;
     }
     // ------------------------STYLES------------------------//
 
