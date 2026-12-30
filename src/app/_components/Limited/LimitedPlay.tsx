@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Box, Button, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import { BotDifficulty } from '@/app/_constants/constants';
-import { deckProblem, describeRecord, ILimitedDeckChoice, ILimitedEvent, ILimitedOpponent, LimitedKind, LimitedPresence } from '@/app/_utils/limited';
+import { deckProblem, describeRecord, ILimitedDeckChoice, ILimitedEvent, ILimitedOpponent, LimitedKind, LimitedPresence, matchOpponent } from '@/app/_utils/limited';
+import DifficultyToggle from './DifficultyToggle';
 import InviteLink from './InviteLink';
 import LimitedCardTile from './LimitedCardTile';
-import { cardGridSx, headingSx, hintSx, mainButtonSx, panelSx, rowSx, toggleSx } from './limitedStyles';
+import TournamentPanel from './TournamentPanel';
+import { cardGridSx, headingSx, hintSx, mainButtonSx, panelSx, rowSx } from './limitedStyles';
 
 interface ILimitedPlayProps {
     event: ILimitedEvent;
@@ -13,6 +15,9 @@ interface ILimitedPlayProps {
     onPlayBot: (seat: number, difficulty: BotDifficulty) => void;
     onChallenge: (opponent: ILimitedOpponent) => void;
     onEndChallenge: (opponent: ILimitedOpponent) => void;
+
+    /** Has the tournament match of whoever is in the seat decided without a game */
+    onCallMatch: (seat: number) => void;
 
     /** Opens a lobby for a friend from another table */
     onOpenLobby: () => void;
@@ -44,13 +49,34 @@ const OpponentCard: React.FC<IOpponentCardProps> = ({ opponent, children }) => (
     </Box>
 );
 
-/** Whom to play with the deck: a friend at the table, once they agree, or any of the bots, whenever the player likes */
-const LimitedPlay: React.FC<ILimitedPlayProps> = ({ event, deck, isBusy, onPlayBot, onChallenge, onEndChallenge, onOpenLobby }) => {
+/**
+ * Whom to play with the deck: a friend at the table, once they agree, or any of the bots, whenever the player likes. In a
+ * tournament, the player's match comes first, and the other games are for fun.
+ */
+const LimitedPlay: React.FC<ILimitedPlayProps> = ({ event, deck, isBusy, onPlayBot, onChallenge, onEndChallenge, onCallMatch, onOpenLobby }) => {
     const [difficulty, setDifficulty] = useState(BotDifficulty.Hard);
     const problem = deckProblem(deck);
     const isDisabled = isBusy || problem != null;
-    const people = event.opponents.filter(({ isBot }) => !isBot);
-    const bots = event.opponents.filter(({ isBot }) => isBot);
+    const { tournament } = event;
+    const matched = matchOpponent(event);
+    const people = event.opponents.filter((opponent) => !opponent.isBot && opponent !== matched);
+    const bots = event.opponents.filter((opponent) => opponent.isBot && opponent !== matched);
+    const hasBotSeat = event.opponents.some(({ isBot }) => isBot);
+    const hasFreeSeat = event.opponents.length + 1 < event.options.players;
+    // a bot's seat can be taken in a tournament too, before its first match
+    const isJoinable = event.kind === LimitedKind.Sealed && (tournament ? hasBotSeat && tournament.rounds.length === 1 : hasBotSeat || hasFreeSeat);
+
+    /** Asks a person for a game, accepts theirs, or takes the question back */
+    const renderAsking = (opponent: ILimitedOpponent) => (opponent.challenge === 'sent' ? (
+        <Button variant="outlined" disabled={isBusy} onClick={() => onEndChallenge(opponent)}>Asked {opponent.name}: take it back</Button>
+    ) : (
+        <Button variant="contained" sx={mainButtonSx} disabled={isDisabled} onClick={() => onChallenge(opponent)}>
+            {opponent.challenge === 'received' ? 'Accept: play ' : 'Ask to play '}{opponent.name}
+        </Button>
+    ));
+    const forFun = tournament ? ', for fun' : '';
+    const notCounted = tournament ? ' This does not count for the tournament.' : '';
+    const renderPresence = ({ name, presence }: ILimitedOpponent) => <Typography sx={{ ...hintSx, fontSize: '0.85rem' }}>{name} is {presenceNames[presence]}</Typography>;
 
     return (
         <>
@@ -58,23 +84,37 @@ const LimitedPlay: React.FC<ILimitedPlayProps> = ({ event, deck, isBusy, onPlayB
                 {problem ? `Your deck is not ready. ${problem}` : 'Your deck is ready. After a game you come back here, and can change it before the next.'}
             </Typography>
 
+            {tournament && (
+                <TournamentPanel event={event} tournament={tournament} isBusy={isBusy} onCallMatch={onCallMatch}>
+                    {matched && (
+                        <Box sx={rowSx} data-testid="limited-match">
+                            {matched.isBot ? (
+                                <>
+                                    <Button variant="contained" sx={mainButtonSx} disabled={isDisabled} onClick={() => onPlayBot(matched.seat, difficulty)}>Play your match: {matched.name}</Button>
+                                    <DifficultyToggle value={difficulty} onChange={setDifficulty} />
+                                </>
+                            ) : (
+                                <>
+                                    {renderAsking(matched)}
+                                    {renderPresence(matched)}
+                                </>
+                            )}
+                        </Box>
+                    )}
+                </TournamentPanel>
+            )}
+
             {people.length > 0 && (
                 <Box sx={{ ...panelSx, display: 'flex', flexDirection: 'column', gap: '0.75rem' }} data-testid="limited-people">
                     <Box>
-                        <Typography component="h2" sx={headingSx}>Play a friend</Typography>
-                        <Typography sx={hintSx}>They have to accept. Then the game starts for both of you.</Typography>
+                        <Typography component="h2" sx={headingSx}>Play a friend{forFun}</Typography>
+                        <Typography sx={hintSx}>They have to accept. Then the game starts for both of you.{notCounted}</Typography>
                     </Box>
                     <Box sx={cardGridSx('13rem')}>
                         {people.map((opponent) => (
                             <OpponentCard key={opponent.seat} opponent={opponent}>
-                                {opponent.challenge === 'sent' ? (
-                                    <Button variant="outlined" disabled={isBusy} onClick={() => onEndChallenge(opponent)}>Asked {opponent.name}: take it back</Button>
-                                ) : (
-                                    <Button variant="contained" sx={mainButtonSx} disabled={isDisabled} onClick={() => onChallenge(opponent)}>
-                                        {opponent.challenge === 'received' ? 'Accept: play ' : 'Ask to play '}{opponent.name}
-                                    </Button>
-                                )}
-                                <Typography sx={{ ...hintSx, fontSize: '0.85rem' }}>{opponent.name} is {presenceNames[opponent.presence]}</Typography>
+                                {renderAsking(opponent)}
+                                {renderPresence(opponent)}
                             </OpponentCard>
                         ))}
                     </Box>
@@ -85,16 +125,12 @@ const LimitedPlay: React.FC<ILimitedPlayProps> = ({ event, deck, isBusy, onPlayB
                 <Box sx={{ ...panelSx, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                     <Box sx={{ ...rowSx, justifyContent: 'space-between' }}>
                         <Box>
-                            <Typography component="h2" sx={headingSx}>Play a bot</Typography>
+                            <Typography component="h2" sx={headingSx}>Play a bot{forFun}</Typography>
                             <Typography sx={hintSx}>
-                                {event.kind === LimitedKind.Draft ? 'Each bot plays the deck it drafted at your table.' : 'Each bot plays a deck from six packs of its own.'}
+                                {event.kind === LimitedKind.Draft ? 'Each bot plays the deck it drafted at your table.' : 'Each bot plays a deck from six packs of its own.'}{notCounted}
                             </Typography>
                         </Box>
-                        <ToggleButtonGroup exclusive size="small" value={difficulty} onChange={(_, value: BotDifficulty | null) => value && setDifficulty(value)} aria-label="Bot difficulty">
-                            <ToggleButton value={BotDifficulty.Easy} sx={toggleSx}>Easy</ToggleButton>
-                            <ToggleButton value={BotDifficulty.Normal} sx={toggleSx}>Normal</ToggleButton>
-                            <ToggleButton value={BotDifficulty.Hard} sx={toggleSx}>Hard</ToggleButton>
-                        </ToggleButtonGroup>
+                        {!matched?.isBot && <DifficultyToggle value={difficulty} onChange={setDifficulty} />}
                     </Box>
                     <Box sx={cardGridSx('13rem')}>
                         {bots.map((opponent) => (
@@ -114,10 +150,10 @@ const LimitedPlay: React.FC<ILimitedPlayProps> = ({ event, deck, isBusy, onPlayB
             )}
 
             <Box sx={{ ...panelSx, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {event.kind === LimitedKind.Sealed && bots.length > 0 && (
+                {isJoinable && (
                     <Box sx={rowSx}>
                         <InviteLink event={event} />
-                        <Typography sx={{ ...hintSx, flex: '1 1 12rem' }}>A friend can still join: they open six packs of their own, and take a bot&apos;s seat.</Typography>
+                        <Typography sx={{ ...hintSx, flex: '1 1 12rem' }}>A friend can still join: they open six packs of their own, and take a {hasBotSeat ? 'bot\'s' : 'free'} seat.</Typography>
                     </Box>
                 )}
                 <Box sx={rowSx}>

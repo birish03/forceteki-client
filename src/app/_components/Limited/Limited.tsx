@@ -13,12 +13,14 @@ import {
     ILimitedDeckChoice,
     ILimitedEvent,
     ILimitedOpponent,
+    ILimitedOptions,
     ILimitedSet,
     InviteParam,
     LimitedApiError,
     LimitedDeckSize,
     LimitedKind,
     loadStoredDeck,
+    matchOpponent,
     pollDelayMs,
     storeDeck,
     suggestLimitedDeckAsync,
@@ -183,8 +185,8 @@ const Limited: React.FC = () => {
         }
     };
 
-    const start = (kind: LimitedKind, set: string, withFriends: boolean) => run(async () => {
-        await act(user, 'start', { kind, set, withFriends });
+    const start = (kind: LimitedKind, set: string, withFriends: boolean, options: ILimitedOptions) => run(async () => {
+        await act(user, 'start', { kind, set, withFriends, options });
     });
     const problem = deckProblem(deck);
     const isBuilding = event?.canBuild && (event.kind !== LimitedKind.Sealed || hasOpened);
@@ -200,7 +202,14 @@ const Limited: React.FC = () => {
             await act(user, 'end-challenge', { eventId, seat });
         });
         if (!shown.isStarted) {
-            return <WaitingRoom event={shown} isBusy={isBusy} onBegin={() => run(async () => { await act(user, 'begin', { eventId }); })} />;
+            return (
+                <WaitingRoom
+                    event={shown}
+                    isBusy={isBusy}
+                    onBegin={() => run(async () => { await act(user, 'begin', { eventId }); })}
+                    onOptions={(options) => run(async () => { await act(user, 'options', { eventId, options }); })}
+                />
+            );
         }
         if (!shown.canBuild) {
             return (
@@ -226,7 +235,7 @@ const Limited: React.FC = () => {
                 )}
                 <ToggleButtonGroup exclusive fullWidth value={view} onChange={(_, value: View | null) => value && setView(value)} aria-label="What to do" sx={{ backgroundColor: 'rgba(0, 0, 0, 0.65)' }}>
                     <ToggleButton value={View.Deck} sx={toggleSx}>My deck ({deck.cards.length} of {LimitedDeckSize})</ToggleButton>
-                    <ToggleButton value={View.Play} sx={toggleSx}>{problem ? 'Play' : 'Play it'}</ToggleButton>
+                    <ToggleButton value={View.Play} sx={toggleSx}>{matchOpponent(shown) ? 'Play your match' : problem ? 'Play' : 'Play it'}</ToggleButton>
                 </ToggleButtonGroup>
                 {view === View.Deck && (
                     <LimitedDeckBuilder
@@ -245,6 +254,7 @@ const Limited: React.FC = () => {
                         onPlayBot={(opponentSeat, strategy) => run(async () => { await act(user, 'play', { eventId, deck, opponentSeat, strategy }); })}
                         onChallenge={challenge}
                         onEndChallenge={endChallenge}
+                        onCallMatch={(seat) => run(async () => { await act(user, 'call-match', { eventId, seat }); })}
                         onOpenLobby={() => run(async () => { await act(user, 'play', { eventId, deck }); })}
                     />
                 )}

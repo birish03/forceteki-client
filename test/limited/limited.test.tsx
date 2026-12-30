@@ -17,18 +17,22 @@ import { parseInputAsDeckData } from '@/app/_utils/checkJson';
 import {
     aspectPenalty,
     deckProblem,
+    DefaultOptions,
     DraftStage,
     EmptyDeck,
     ILimitedCard,
     ILimitedDeckChoice,
     ILimitedEvent,
     ILimitedOpponent,
+    ITournamentMatch,
     joinNames,
     LimitedCardType,
     LimitedKind,
     LimitedPresence,
+    LimitedPull,
     LimitedRarity,
     loadStoredDeck,
+    MatchUps,
     pathAfterGame,
     pollDelayMs,
     storeDeck,
@@ -100,6 +104,7 @@ const sealedEvent: ILimitedEvent = {
     version: 'v1',
     isStarted: true,
     isHost: true,
+    options: DefaultOptions,
     name: 'Ann',
     wins: 0,
     losses: 1,
@@ -230,7 +235,7 @@ describe('Sealed and Draft', () => {
     it('show who is at a table that waits, whose host starts it with bots in the free seats', () => {
         const onBegin = vi.fn();
         const waiting: ILimitedEvent = { ...sealedEvent, isStarted: false, canBuild: false, opponents: [withBen()[0]] };
-        const { rerender } = withTheme(<WaitingRoom event={waiting} isBusy={false} onBegin={onBegin} />);
+        const { rerender } = withTheme(<WaitingRoom event={waiting} isBusy={false} onBegin={onBegin} onOptions={vi.fn()} />);
         const seats = within(screen.getByTestId('limited-seats'));
         expect(seats.getByText('Ann')).toBeTruthy();
         expect(seats.getByText('Ben')).toBeTruthy();
@@ -238,13 +243,142 @@ describe('Sealed and Draft', () => {
         fireEvent.click(button('Start with 6 bots'));
         expect(onBegin).toHaveBeenCalledOnce();
 
-        rerender(<ThemeProvider theme={theme}><WaitingRoom event={{ ...waiting, isHost: false, opponents: withBen({ isHost: true }).slice(0, 1) }} isBusy={false} onBegin={onBegin} /></ThemeProvider>);
+        rerender(<ThemeProvider theme={theme}><WaitingRoom event={{ ...waiting, isHost: false, opponents: withBen({ isHost: true }).slice(0, 1) }} isBusy={false} onBegin={onBegin} onOptions={vi.fn()} /></ThemeProvider>);
         expect(screen.queryByRole('button', { name: /Start/ })).toBeNull();
         expect(screen.getByText('Ben starts when everyone is here.')).toBeTruthy();
     });
 
+    it('have the host choose how many play, with bots or without, and how they are matched up', () => {
+        const onOptions = vi.fn();
+        const waiting: ILimitedEvent = { ...sealedEvent, isStarted: false, canBuild: false, opponents: [] };
+        const room = (changes: Partial<ILimitedEvent>) => (
+            <ThemeProvider theme={theme}><WaitingRoom event={{ ...waiting, ...changes }} isBusy={false} onBegin={vi.fn()} onOptions={onOptions} /></ThemeProvider>
+        );
+        const { rerender } = render(room({}));
+        fireEvent.click(button('4 players'));
+        fireEvent.click(button('No bots'));
+        fireEvent.click(button('Swiss'));
+        expect(onOptions.mock.calls).toEqual([
+            [{ ...DefaultOptions, players: 4 }],
+            [{ ...DefaultOptions, bots: false }],
+            [{ ...DefaultOptions, matches: MatchUps.Swiss }],
+        ]);
+
+        // alone and without bots there is nobody to play
+        const amongFriends = { players: 4, bots: false, matches: MatchUps.Bracket };
+        rerender(room({ options: amongFriends }));
+        expect(isDisabled('Start once a friend is here')).toBe(true);
+        const [ben] = withBen();
+        const cleo = opponent(2, { name: 'Cleo', isBot: false });
+        rerender(room({ options: amongFriends, opponents: [ben, cleo] }));
+        expect(isDisabled('Start with 3 players')).toBe(false);
+        expect(isDisabled('2 players')).toBe(true);
+        expect(within(screen.getByTestId('limited-seats')).getAllByText('Free').length).toBe(1);
+
+        rerender(room({ options: amongFriends, isHost: false, opponents: [ben, cleo] }));
+        expect(screen.queryByRole('button', { name: 'Swiss' })).toBeNull();
+        expect(screen.getByText(/Up to 4 players and no bots\. Bracket: One game a match/)).toBeTruthy();
+    });
+
+    describe('tournament', () => {
+        const match = (seats: [number, number | null], changes: Partial<ITournamentMatch> = {}): ITournamentMatch =>
+            ({ seats, isDecided: false, winner: null, isPlaying: false, canCall: false, ...changes });
+        const won = (seats: [number, number | null], winner: number) => match(seats, { isDecided: true, winner });
+        const standing = (seat: number, place: number, points: number) => ({ seat, place, points, wins: points / 3, losses: 1, draws: 0 });
+        const calls = { onPlayBot: vi.fn(), onChallenge: vi.fn(), onEndChallenge: vi.fn(), onCallMatch: vi.fn(), onOpenLobby: vi.fn() };
+        const fourPlayers = withBen().slice(0, 3);
+        const eventWith = (matches: MatchUps, rounds: ITournamentMatch[][], champions: number[] = []): ILimitedEvent => ({
+            ...sealedEvent,
+            options: { players: 4, bots: true, matches },
+            opponents: fourPlayers,
+            tournament: { rounds, roundCount: matches === MatchUps.Swiss ? 3 : 2, standings: [standing(1, 1, 3), standing(0, 2, 0)], champions },
+        });
+        const play = (event: ILimitedEvent) => <ThemeProvider theme={theme}><LimitedPlay event={event} deck={completeDeck} isBusy={false} {...calls} /></ThemeProvider>;
+        const status = () => within(screen.getByTestId('limited-tournament')).getByRole('status').textContent;
+
+        it('puts the player\'s match first, and the other games after it, for fun', () => {
+            const { rerender } = render(play(eventWith(MatchUps.Swiss, [[match([2, 0]), match([1, 3])]])));
+            expect(screen.getByText('Swiss: Round 1 of 3')).toBeTruthy();
+            expect(status()).toBe('Your match: Droid 2.');
+            fireEvent.click(button('Play your match: Droid 2'));
+            expect(calls.onPlayBot).toHaveBeenCalledWith(2, BotDifficulty.Hard);
+            expect(screen.queryByRole('button', { name: 'Play again: Droid 2' })).toBeNull();
+            expect(button('Play Droid 3')).toBeTruthy();
+            expect(screen.getByText('Play a friend, for fun')).toBeTruthy();
+            expect(within(screen.getByRole('table', { name: 'Standings' })).getAllByRole('row')[1].textContent).toBe('1Ben31 – 1');
+
+            // a friend is asked, as for any game
+            rerender(play(eventWith(MatchUps.Swiss, [[match([0, 1]), match([2, 3])]])));
+            fireEvent.click(within(screen.getByTestId('limited-match')).getByRole('button', { name: 'Ask to play Ben' }));
+            expect(calls.onChallenge).toHaveBeenCalledWith(fourPlayers[0]);
+            expect(screen.queryByTestId('limited-people')).toBeNull();
+        });
+
+        it('says how the round went, and whom it waits for', () => {
+            const { rerender } = render(play(eventWith(MatchUps.Swiss, [[won([0, 2], 0), match([1, 3])]])));
+            expect(status()).toBe('You beat Droid 2. The round is over once Ben has played.');
+            rerender(play(eventWith(MatchUps.Swiss, [[match([0, 2], { isDecided: true }), match([1, 3])]])));
+            expect(status()).toMatch(/^You drew with Droid 2\./);
+            rerender(play(eventWith(MatchUps.Swiss, [[won([0, null], 0), match([1, 3])]])));
+            expect(status()).toMatch(/^You have no opponent this round/);
+            rerender(play(eventWith(MatchUps.Bracket, [[won([0, 2], 2), won([1, 3], 1)], [match([2, 1])]])));
+            expect(status()).toBe('You are out of the bracket. The round is over once Ben has played.');
+        });
+
+        it('shows a bracket up to its final, and who has won it', () => {
+            const { rerender } = render(play(eventWith(MatchUps.Bracket, [[match([0, 2]), match([1, 3])]])));
+            expect(screen.getByText('Bracket: Semi-finals')).toBeTruthy();
+            expect(screen.getByText('Final')).toBeTruthy();
+            expect(screen.getAllByTestId('tournament-match').length).toBe(3);
+            expect(screen.queryByRole('table')).toBeNull();
+
+            const semiFinals = [won([0, 2], 0), won([1, 3], 1)];
+            rerender(play(eventWith(MatchUps.Bracket, [semiFinals, [won([0, 1], 0)]], [0])));
+            expect(status()).toBe('You have won the bracket!');
+            rerender(play(eventWith(MatchUps.Bracket, [semiFinals, [won([0, 1], 1)]], [1])));
+            expect(status()).toBe('Ben has won the bracket.');
+            rerender(play(eventWith(MatchUps.Swiss, [[won([0, 1], 0)]], [1, 0])));
+            expect(status()).toBe('You share first place with Ben!');
+        });
+
+        it('lets a player go on without someone who has been gone for long', () => {
+            const { rerender } = render(play(eventWith(MatchUps.Swiss, [[match([1, 0], { canCall: true }), match([2, 3])]])));
+            expect(screen.getByText('Ben has been away for a while.')).toBeTruthy();
+            fireEvent.click(button('Take the win'));
+            rerender(play(eventWith(MatchUps.Swiss, [[won([0, 2], 0), match([3, 1], { canCall: true })]])));
+            expect(screen.getByText('Nobody has come to play Droid 3 against Ben for a while.')).toBeTruthy();
+            fireEvent.click(button('Go on without it'));
+            expect(calls.onCallMatch.mock.calls).toEqual([[1], [3]]);
+        });
+    });
+
+    it('say which special cards a pack had in it', () => {
+        localStorage.clear();
+        const [first] = sealedEvent.boosters!;
+        const lucky = { ...first, leader: { ...osha, pull: LimitedPull.Showcase }, cards: [first.cards[0], { ...first.cards[1], pull: LimitedPull.Prestige }] };
+        withTheme(<SealedOpening event={{ ...sealedEvent, boosters: [lucky] }} onDone={vi.fn()} />);
+        vi.useFakeTimers();
+        try {
+            fireEvent.click(screen.getByTestId('booster-pack'));
+            act(() => vi.advanceTimersByTime(5000));
+            expect(screen.getByText(`You found a Showcase ${osha.title} and a Prestige Rare of pack 1! All of it goes into your pool.`)).toBeTruthy();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('show a special pull in its own art, and put that copy in the deck first', () => {
+        const special = { ...archers, pull: LimitedPull.Prestige, art: { root: '/card-art/v1', id: '123' } };
+        const event = { ...sealedEvent, pool: { ...sealedEvent.pool, cards: [special, teebo, archers] } };
+        const pictureOf = (testId: string, name: string) => within(screen.getByTestId(testId)).getByRole('button', { name }).querySelector('img')?.src;
+        withTheme(<LimitedDeckBuilder event={event} deck={{ ...EmptyDeck, cards: [archers.id] }} isBusy={false} onChange={vi.fn()} onSuggest={vi.fn()} />);
+        expect(pictureOf('limited-deck', 'Take out Ewok Archers')).toMatch(/\/card-art\/v1\/standard\/123\.webp$/);
+        expect(screen.getByText('Prestige')).toBeTruthy();
+        expect(pictureOf('limited-pool', 'Add Ewok Archers')).not.toMatch(/card-art/);
+    });
+
     it('play a bot of the difficulty chosen, or ask a friend, once the deck is complete', () => {
-        const calls = { onPlayBot: vi.fn(), onChallenge: vi.fn(), onEndChallenge: vi.fn(), onOpenLobby: vi.fn() };
+        const calls = { onPlayBot: vi.fn(), onChallenge: vi.fn(), onEndChallenge: vi.fn(), onCallMatch: vi.fn(), onOpenLobby: vi.fn() };
         const event = { ...sealedEvent, opponents: withBen() };
         const { rerender } = withTheme(<LimitedPlay event={event} deck={{ ...completeDeck, cards: completeDeck.cards.slice(1) }} isBusy={false} {...calls} />);
         expect(screen.getByTestId('limited-problem').textContent).toBe('Your deck is not ready. Add 1 more card.');
@@ -308,7 +442,7 @@ describe('Sealed and Draft', () => {
             withTheme(<Limited />);
             fireEvent.click(await screen.findByRole('button', { name: 'Draft with friends' }));
             expect(await screen.findByRole('button', { name: 'Start with 7 bots' })).toBeTruthy();
-            expect(asked[1]).toMatchObject(['start', { kind: 'draft', set: 'hmw', withFriends: true }]);
+            expect(asked[1]).toMatchObject(['start', { kind: 'draft', set: 'hmw', withFriends: true, options: DefaultOptions }]);
         });
 
         it('sits down at the table of an invitation, and says why if that cannot be', async () => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Box, Button, Typography } from '@mui/material';
-import { ILimitedEvent, ILimitedOpponent, LimitedPresence } from '@/app/_utils/limited';
+import { ILimitedEvent, ILimitedOpponent, LimitedPresence, matchOpponent } from '@/app/_utils/limited';
 import { mainButtonSx, panelSx, rowSx } from './limitedStyles';
 
 interface IChallengeBannerProps {
@@ -19,6 +19,7 @@ const ChallengeBanner: React.FC<IChallengeBannerProps> = ({ event, isBusy, probl
 
     return waiting.map((opponent) => {
         const isReceived = opponent.challenge === 'received';
+        const isMatch = opponent === matchOpponent(event);
         const answer = opponent.presence === LimitedPresence.Playing ? 'They are in another game now, and will see this after it.' : 'The game starts once they accept.';
         return (
             <Box
@@ -27,7 +28,7 @@ const ChallengeBanner: React.FC<IChallengeBannerProps> = ({ event, isBusy, probl
                 sx={{ ...panelSx, ...rowSx, justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'rgba(12, 44, 68, 0.96)', borderColor: '#2a86c8' }}
             >
                 <Box>
-                    <Typography sx={{ margin: 0, fontWeight: 700 }}>{isReceived ? `${opponent.name} wants to play you` : `You asked ${opponent.name} for a game`}</Typography>
+                    <Typography sx={{ margin: 0, fontWeight: 700 }}>{isReceived ? `${opponent.name} ${isMatch ? 'is ready for your match' : 'wants to play you'}` : `You asked ${opponent.name} for ${isMatch ? 'your match' : 'a game'}`}</Typography>
                     <Typography sx={{ margin: 0, fontSize: '0.9rem', opacity: 0.85 }}>
                         {isReceived ? problem ? `Finish your deck first. ${problem}` : 'Your deck is ready.' : answer}
                     </Typography>

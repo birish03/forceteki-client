@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import { ILimitedCard, LimitedCardType } from '@/app/_utils/limited';
 import { s3ImageURL } from '@/app/_utils/s3Utils';
 import LimitedCardTile from './LimitedCardTile';
-import { dealtSx, rarityGlowSx, turnedOverSx } from './packAnimations';
+import { dealtSx, pullGlowSx, turnedOverSx } from './packAnimations';
 
 interface IDealtCardProps {
     card: ILimitedCard;
@@ -21,12 +21,13 @@ interface IDealtCardProps {
 const DealtCard: React.FC<IDealtCardProps> = ({ card, foil, width = '100%', order, isLast = false }) => {
     const hasBack = card.type !== LimitedCardType.Leader && card.type !== LimitedCardType.Base;
     const tile = <LimitedCardTile card={card} foil={foil} />;
+    const glowSx = pullGlowSx(card, order, isLast);
 
     return (
         <Box sx={{ width, perspective: '900px', ...dealtSx(order, isLast) }}>
             {hasBack ? (
                 <Box sx={{ position: 'relative', transformStyle: 'preserve-3d', ...turnedOverSx(order, isLast) }}>
-                    <Box sx={{ backfaceVisibility: 'hidden', ...rarityGlowSx(card.rarity, order, isLast) }}>{tile}</Box>
+                    <Box sx={{ backfaceVisibility: 'hidden', ...glowSx }}>{tile}</Box>
                     <Box
                         sx={{
                             position: 'absolute',
@@ -38,7 +39,7 @@ const DealtCard: React.FC<IDealtCardProps> = ({ card, foil, width = '100%', orde
                         }}
                     />
                 </Box>
-            ) : tile}
+            ) : <Box sx={card.pull ? glowSx : undefined}>{tile}</Box>}
         </Box>
     );
 };

@@ -72,9 +72,6 @@ export enum CardArtChoice {
     Standard = 'standard',
 }
 
-/** What the server gives a player who never chose */
-export const DefaultCardArtChoice = CardArtChoice.BestAvailable;
-
 export interface ICosmeticsPreferences {
     cardback?: string;
     background?: string;

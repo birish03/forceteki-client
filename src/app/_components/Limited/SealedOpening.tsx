@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Box, Button, Typography } from '@mui/material';
-import { ILimitedEvent } from '@/app/_utils/limited';
+import { ILimitedEvent, joinNames, LimitedPull } from '@/app/_utils/limited';
 import BoosterPack from './BoosterPack';
 import DealtCard from './DealtCard';
 import { cardGridSx, headingSx, hintSx, mainButtonSx, panelSx, rowSx } from './limitedStyles';
@@ -26,6 +26,8 @@ const SealedOpening: React.FC<ISealedOpeningProps> = ({ event, onDone }) => {
         setIndex(index + 1);
         setIsOpen(false);
     };
+    const pulls = [booster.leader, ...booster.cards].flatMap(({ pull, title }) => (pull === LimitedPull.Showcase ? `a Showcase ${title}` : pull ? `a Prestige ${title}` : []));
+    const openedHint = pulls.length > 0 ? `You found ${joinNames(pulls)}! All of it goes into your pool.` : 'All of it goes into your pool, the shiny foil too.';
     // the leader and the base are dealt first
     const dealtBefore = 2;
 
@@ -34,7 +36,7 @@ const SealedOpening: React.FC<ISealedOpeningProps> = ({ event, onDone }) => {
             <Box sx={{ ...rowSx, justifyContent: 'space-between' }}>
                 <Box>
                     <Typography component="h2" sx={headingSx}>Pack {index + 1} of {boosters.length}</Typography>
-                    <Typography sx={hintSx}>{isOpen ? 'All of it goes into your pool, the shiny foil too.' : 'Click the pack to tear it open.'}</Typography>
+                    <Typography sx={hintSx}>{isOpen ? openedHint : 'Click the pack to tear it open.'}</Typography>
                 </Box>
                 <Box sx={rowSx}>
                     {!isLast && <Button variant="outlined" onClick={onDone}>Skip to my deck</Button>}

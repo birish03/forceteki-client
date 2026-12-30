@@ -3,22 +3,26 @@ import { Box, Portal, Typography } from '@mui/material';
 import { CardStyle } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
 import { useCardImageLocale } from '@/app/_contexts/CardImageLocale.context';
 import { useImageLoadStatus } from '@/app/_hooks/useImageLoadStatus';
-import { ILimitedCard, LimitedCardType } from '@/app/_utils/limited';
+import { ILimitedCard, LimitedCardType, LimitedPull } from '@/app/_utils/limited';
 import { s3CardImageURL } from '@/app/_utils/s3Utils';
 import { foilShineSx } from './packAnimations';
 
 const rarityNames: Record<string, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', L: 'Legendary', S: 'Special' };
+const pullNames: Record<LimitedPull, string> = { [LimitedPull.Showcase]: 'Showcase', [LimitedPull.Prestige]: 'Prestige' };
 
 interface ICardFaceProps {
     card: ILimitedCard;
 }
 
-/** The card's picture, or its text where there is none */
+/** The card's picture: its standard one if its alternate art is missing, or its text where there is none */
 const CardFace: React.FC<ICardFaceProps> = ({ card }) => {
     const locale = useCardImageLocale();
-    const url = s3CardImageURL({ id: card.id, count: 1 }, locale, card.type === LimitedCardType.Leader ? CardStyle.PlainLeader : CardStyle.Plain);
+    const url = s3CardImageURL({ id: card.id, count: 1, ...(card.art && { art: card.art }) }, locale, card.type === LimitedCardType.Leader ? CardStyle.PlainLeader : CardStyle.Plain);
     const { status, imgProps } = useImageLoadStatus(url);
 
+    if (status === 'error' && card.art) {
+        return <CardFace card={{ ...card, art: undefined }} />;
+    }
     if (status === 'error') {
         return (
             <Box sx={{ position: 'absolute', inset: 0, padding: '0.4rem', overflow: 'hidden', backgroundColor: '#1d2733', color: 'white', textAlign: 'left' }}>
@@ -85,6 +89,7 @@ const LimitedCardTile: React.FC<ILimitedCardTileProps> = ({
         }
     };
     const name = `${card.title}${card.subtitle ? `, ${card.subtitle}` : ''}`;
+    const treatment = card.pull ? pullNames[card.pull] : foil ? 'Foil' : null;
 
     // ----------------Styles----------------//
     const styles = {
@@ -158,15 +163,27 @@ const LimitedCardTile: React.FC<ILimitedCardTileProps> = ({
                 type="button"
                 aria-label={action ? `${action} ${name}` : name}
                 aria-pressed={onClick ? selected : undefined}
-                title={`${name} (${rarityNames[card.rarity]})`}
+                title={`${name} (${[rarityNames[card.rarity], treatment].filter(Boolean).join(', ')})`}
                 disabled={disabled}
                 onClick={onClick}
                 onDoubleClick={onDoubleClick}
                 sx={{ ...styles.tile, width: '100%', display: 'block' }}
             >
                 <CardFace card={card} />
-                {foil && <Box sx={foilShineSx} />}
-                {foil && <Box sx={{ ...styles.badge, bottom: 4, left: 4, color: '#1a1030', background: 'linear-gradient(100deg, #ffd9f5, #cfe6ff, #d8ffe4)' }}>Foil</Box>}
+                {treatment && <Box sx={foilShineSx} />}
+                {treatment && (
+                    <Box
+                        sx={{
+                            ...styles.badge,
+                            bottom: 4,
+                            left: 4,
+                            color: '#1a1030',
+                            background: card.pull ? 'linear-gradient(100deg, #ffe9a8, #ffc93c, #fff3cf)' : 'linear-gradient(100deg, #ffd9f5, #cfe6ff, #d8ffe4)',
+                        }}
+                    >
+                        {treatment}
+                    </Box>
+                )}
                 {count > 1 && <Box sx={{ ...styles.badge, top: 4, left: 4, backgroundColor: 'rgba(0, 0, 0, 0.8)' }}>×{count}</Box>}
                 {penalty > 0 && <Box sx={{ ...styles.badge, top: 4, right: 4, backgroundColor: 'rgba(190, 40, 40, 0.9)' }}>+{penalty}</Box>}
             </Box>

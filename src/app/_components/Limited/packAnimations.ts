@@ -1,5 +1,5 @@
 import { keyframes } from '@mui/system';
-import { LimitedRarity } from '@/app/_utils/limited';
+import { ILimitedCard, LimitedRarity } from '@/app/_utils/limited';
 
 /** How long a pack takes to tear open */
 export const TearMs = 700;
@@ -82,9 +82,12 @@ const glowColors: Partial<Record<LimitedRarity, string>> = {
     [LimitedRarity.Legendary]: 'rgba(255, 122, 40, 0.95)',
 };
 
-/** What lights up behind a Rare or Legendary card once it is face up */
-export const rarityGlowSx = (rarity: LimitedRarity, order: number, isLast = false) => {
-    const color = glowColors[rarity];
+/** A Showcase leader or a Prestige card */
+const pullGlowColor = 'rgba(200, 130, 255, 1)';
+
+/** What lights up behind a special printing, or a Rare or Legendary card, once it is face up */
+export const pullGlowSx = ({ pull, rarity }: ILimitedCard, order: number, isLast = false) => {
+    const color = pull ? pullGlowColor : glowColors[rarity];
     return color ? {
         '--glow': color,
         borderRadius: '6%',

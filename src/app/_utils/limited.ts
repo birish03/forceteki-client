@@ -1,8 +1,9 @@
 import type { IUser } from '@/app/_contexts/UserTypes';
+import type { ICardArt } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
 import { BotDifficulty, SwuGameFormat } from '@/app/_constants/constants';
 import { getUserPayload } from '@/app/_utils/ServerAndLocalStorageUtils';
 
-/** Sealed and Draft, as the server runs them (forceteki's `server/limited/`): a table of eight, of people and bots */
+/** Sealed and Draft, as the server runs them (forceteki's `server/limited/`): a table of people and bots */
 export enum LimitedKind {
     Sealed = 'sealed',
     Draft = 'draft',
@@ -24,6 +25,33 @@ export enum LimitedRarity {
     Special = 'S',
 }
 
+/** The special printings a pack may hold: a leader's Showcase, or another card's Prestige */
+export enum LimitedPull {
+    Showcase = 'showcase',
+    Prestige = 'prestige',
+}
+
+/** How the players at a table are matched up */
+export enum MatchUps {
+    Free = 'free',
+    Swiss = 'swiss',
+    Bracket = 'bracket',
+}
+
+export const MostPlayers = 8;
+export const FewestPlayers = 2;
+
+/** What the host chooses for the table */
+export interface ILimitedOptions {
+    players: number;
+
+    /** Whether bots take the seats that are empty when the event starts */
+    bots: boolean;
+    matches: MatchUps;
+}
+
+export const DefaultOptions: ILimitedOptions = { players: MostPlayers, bots: true, matches: MatchUps.Free };
+
 export interface ILimitedCard {
     id: string;
     title: string;
@@ -35,6 +63,12 @@ export interface ILimitedCard {
     hp?: number;
     text: string;
     rarity: LimitedRarity;
+
+    /** The art this copy shows, unless that is the standard one */
+    art?: ICardArt;
+
+    /** The special printing it was opened in */
+    pull?: LimitedPull;
 }
 
 export interface IBooster {
@@ -105,6 +139,41 @@ export interface ILimitedGame {
     isNew: boolean;
 }
 
+/** One game of a tournament. Players are their seats, counted from this player's own, 0 */
+export interface ITournamentMatch {
+
+    /** The second is null for a bye */
+    seats: [number, number | null];
+    isDecided: boolean;
+
+    /** Null until it is decided, and for a draw */
+    winner: number | null;
+    isPlaying: boolean;
+
+    /** Whether this player may have it decided without a game, as someone in it has been gone for long */
+    canCall: boolean;
+}
+
+export interface IStanding {
+    seat: number;
+    place: number;
+    points: number;
+    wins: number;
+    losses: number;
+    draws: number;
+}
+
+export interface ITournament {
+    rounds: ITournamentMatch[][];
+    roundCount: number;
+
+    /** Best first */
+    standings: IStanding[];
+
+    /** Who has won: nobody until it is over, and more than one for a shared first place */
+    champions: number[];
+}
+
 export interface ILimitedEvent {
 
     /** Also what a friend joins the table by */
@@ -117,6 +186,7 @@ export interface ILimitedEvent {
     /** Whether the packs are open; before that, the table waits for friends */
     isStarted: boolean;
     isHost: boolean;
+    options: ILimitedOptions;
     name: string;
     wins: number;
     losses: number;
@@ -127,6 +197,9 @@ export interface ILimitedEvent {
     pool: ILimitedPool;
     canBuild: boolean;
     opponents: ILimitedOpponent[];
+
+    /** The Swiss rounds or the bracket, if the host wanted them, once there are decks to play them with */
+    tournament?: ITournament;
 }
 
 export interface ILimitedSet {
@@ -188,8 +261,9 @@ export const getLimitedStateAsync = (user: IUser | null, version?: string) =>
 
 /** What a player does at their table, and what the server needs to know for it */
 interface ILimitedActions {
-    start: { kind: LimitedKind; set: string; withFriends: boolean };
+    start: { kind: LimitedKind; set: string; withFriends: boolean; options: ILimitedOptions };
     join: { tableId: string };
+    options: { eventId: string; options: ILimitedOptions };
     begin: { eventId: string };
     leave: { eventId: string };
     pick: { eventId: string; pickNumber: number; cardId: string };
@@ -205,6 +279,9 @@ interface ILimitedActions {
 
     /** Takes back a challenge, or turns one down */
     'end-challenge': { eventId: string; seat: number };
+
+    /** Has the match of whoever is in the seat decided without a game */
+    'call-match': { eventId: string; seat: number };
 }
 
 /** Does something at the table, and answers with the table after it: null once the player has left */
@@ -230,6 +307,24 @@ export function pollDelayMs(event: ILimitedEvent): number {
     }
     const waitsForPicks = event.draft != null && !event.canBuild && event.draft.pack.length === 0;
     return waitsForPicks ? 1000 : 2000;
+}
+
+/** The name of the player in a seat, as this player counts them: 0 is their own */
+export const nameAt = ({ name, opponents }: ILimitedEvent, seat: number) => (seat === 0 ? name : opponents.find((opponent) => opponent.seat === seat)?.name ?? '');
+
+/** This player's match in the latest round, unless they are out of the bracket */
+export const ownMatch = ({ tournament }: ILimitedEvent) => tournament?.rounds[tournament.rounds.length - 1].find(({ seats }) => seats.includes(0));
+
+/** Whom this player has to play now for the tournament, if anyone */
+export function matchOpponent(event: ILimitedEvent): ILimitedOpponent | undefined {
+    const match = ownMatch(event);
+    return match && !match.isDecided ? event.opponents.find(({ seat }) => match.seats.includes(seat)) : undefined;
+}
+
+/** `Round 2 of 3`, or in a bracket `Semi-finals` */
+export function roundName(round: number, roundCount: number, matches: MatchUps): string {
+    const lastRounds = ['Final', 'Semi-finals', 'Quarter-finals'];
+    return (matches === MatchUps.Bracket && lastRounds[roundCount - 1 - round]) || `Round ${round + 1} of ${roundCount}`;
 }
 
 /** Names in a sentence: `Ann`, `Ann and Ben`, `Ann, Ben and Cleo` */
@@ -306,13 +401,13 @@ const aspectRank = (card: ILimitedCard) => (card.aspects.length === 0 ? aspectOr
 export const byCost = (a: ILimitedCard, b: ILimitedCard) => a.cost - b.cost || aspectRank(a) - aspectRank(b) || a.title.localeCompare(b.title);
 export const byAspect = (a: ILimitedCard, b: ILimitedCard) => aspectRank(a) - aspectRank(b) || a.cost - b.cost || a.title.localeCompare(b.title);
 
-/** Each different card with its number of copies, in the order given */
+/** Each different card with its number of copies, in the order given. The first copy stands for them: the server sends special ones first */
 export function groupCards(cards: readonly ILimitedCard[], order: (a: ILimitedCard, b: ILimitedCard) => number): { card: ILimitedCard; count: number }[] {
     const counts = countIds(cards.map(({ id }) => id));
-    return [...new Map(cards.map((card) => [card.id, card])).values()].sort(order).map((card) => ({ card, count: counts.get(card.id) ?? 1 }));
+    return [...new Map([...cards].reverse().map((card) => [card.id, card])).values()].sort(order).map((card) => ({ card, count: counts.get(card.id) ?? 1 }));
 }
 
-/** The pool's cards the deck does not use */
+/** The pool's cards the deck does not use. It uses the first copies of a card, as the server takes it to */
 export function leftInPool(pool: ILimitedPool, deck: ILimitedDeckChoice): ILimitedCard[] {
     const used = countIds(deck.cards);
     return pool.cards.filter(({ id }) => {
@@ -324,8 +419,13 @@ export function leftInPool(pool: ILimitedPool, deck: ILimitedDeckChoice): ILimit
 
 /** The deck's cards, leaving out any the pool does not have */
 export function cardsOf(pool: ILimitedPool, deck: ILimitedDeckChoice): ILimitedCard[] {
-    const byId = new Map(pool.cards.map((card) => [card.id, card]));
-    return deck.cards.flatMap((id) => byId.get(id) ?? []);
+    const copies = new Map<string, ILimitedCard[]>();
+    pool.cards.forEach((card) => copies.set(card.id, [...(copies.get(card.id) ?? []), card]));
+    return deck.cards.flatMap((id) => {
+        const left = copies.get(id) ?? [];
+        // more copies than there are, as in a deck from another pool: they look like the last
+        return (left.length > 1 ? left.shift() : left[0]) ?? [];
+    });
 }
 
 /** The deck as SWUDB's JSON, with the rest of the pool as its sideboard: every lobby's deck box takes it */
