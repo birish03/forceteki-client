@@ -332,13 +332,13 @@ const HomePagePlayMode: React.FC = () => {
                     </CardContent>
                     :
                     <CardContent>
-                        <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: '1rem' }}>
+                        {(showQuickMatch || showTestGames) && <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: '1rem' }}>
                             <Tabs value={value} variant="fullWidth" onChange={handleChange}>
                                 {showQuickMatch && <Tab sx={styles.tabStyles} label="Quick Match" />}
                                 <Tab sx={styles.tabStyles} label="Create Lobby" />
                                 {showTestGames && <Tab sx={styles.tabStyles} label="Test" />}
                             </Tabs>
-                        </Box>
+                        </Box>}
                         {showQuickMatch && 
                         <TabPanel index={0} value={value}>
                             <QuickGameForm

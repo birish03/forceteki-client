@@ -35,6 +35,7 @@ import { DeckErrorState } from '@/app/_hooks/useDeckErrors';
 import FormatSelectionForm from '../FormatSelectionForm/FormatSelectionForm';
 import SegmentedControl from '../SegmentedControl/SegmentedControl';
 import GameAnnouncementBanner, { CurrentGameAnnouncement } from '../../GameAnnouncementBanner/GameAnnouncementBanner';
+import { mainButtonSx } from '../../Limited/limitedStyles';
 import { IDeckPreferences } from '@/app/_hooks/useDeckManagement';
 
 interface IDeckPreferencesHandlers {
@@ -475,7 +476,7 @@ const CreateGameForm: React.FC<ICreateGameFormProps> = ({
     return (
         <Box >
             <Typography variant="h2">
-                Create New Lobby
+                {isSelfHosted() ? 'Play Twin Suns' : 'Create New Lobby'}
             </Typography>
             {/* <Typography variant="h3" sx={styles.labelTextStyle}>
                 Deck Selection
@@ -504,14 +505,15 @@ const CreateGameForm: React.FC<ICreateGameFormProps> = ({
                                     {savedDeckHintText}
                                 </Typography>
                             )}
-                            <Box sx={styles.manageDecksContainer}>
+                            {/* a self-hosted server's home page has the player's decks beside this form */}
+                            {!isSelfHosted() && <Box sx={styles.manageDecksContainer}>
                                 <Button
                                     onClick={handleDeckManagement}
                                     sx={styles.manageDecks}
                                 >
                                     Manage&nbsp;Decks
                                 </Button>
-                            </Box>
+                            </Box>}
                         </FormControl>
                         {errorState.summary && (
                             <Typography variant={'body1'} sx={styles.errorMessageStyle}>
@@ -705,6 +707,7 @@ const CreateGameForm: React.FC<ICreateGameFormProps> = ({
                 >
                     <Button type="submit" disabled={isCreateGameDisabled} variant="contained" sx={{
                         ...styles.submitButtonStyle,
+                        ...(isSelfHosted() ? mainButtonSx : {}),
                         '&.Mui-disabled': {
                             backgroundColor: '#404040',
                             color: '#9e9e9e',

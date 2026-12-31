@@ -3,6 +3,7 @@ import { CardPool, CardPoolLabels, FormatLabels, GamesToWinMode, GamesToWinModeL
 import { Box, FormControl, Link, MenuItem, SxProps, Typography } from '@mui/material';
 import SegmentedControl from '../SegmentedControl/SegmentedControl';
 import StyledTextField from '../_styledcomponents/StyledTextField';
+import { isSelfHosted } from '@/app/_utils/selfHosted';
 import { Theme } from 'next-auth';
 import FormatInfoPopup from './FormatInfoPopup';
 
@@ -45,6 +46,8 @@ const FormatSelectionForm: React.FC<IFormatSelectionFormProps> = ({
 
     const cardPools = currentConfig?.cardPools ?? [CardPool.Current];
     const gamesToWinModes = currentConfig?.gamesToWinModes ?? [GamesToWinMode.BestOfOne];
+    // a self-hosted server's form leaves out what there is no choice in
+    const hasMatchTypeChoice = !isSelfHosted() || (isBo3Allowed && gamesToWinModes.length > 1);
     const showCardPoolPicker = cardPools.length > 1;
 
     const labelRowStyle = {
@@ -115,7 +118,7 @@ const FormatSelectionForm: React.FC<IFormatSelectionFormProps> = ({
                 />
             </FormControl>
         )}
-        <FormControl fullWidth sx={formControlStyle}>
+        {hasMatchTypeChoice && <FormControl fullWidth sx={formControlStyle}>
             <Typography variant="body1" sx={labelTextStyle}>Match Type</Typography>
             <SegmentedControl
                 name="gamesToWinMode"
@@ -129,7 +132,7 @@ const FormatSelectionForm: React.FC<IFormatSelectionFormProps> = ({
                     description: mode === GamesToWinMode.BestOfThree && !isBo3Allowed ? '(must be logged in)' : undefined,
                 }))}
             />
-        </FormControl>
+        </FormControl>}
         <FormatInfoPopup open={formatInfoOpen} onClose={() => setFormatInfoOpen(false)} topic="formats" formatConfigs={formatConfigs} />
         <FormatInfoPopup open={cardPoolInfoOpen} onClose={() => setCardPoolInfoOpen(false)} topic="cardPool" formatConfigs={formatConfigs} />
     </>
