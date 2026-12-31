@@ -107,8 +107,8 @@ describe('Saved decks', () => {
     it('come back as they were, the last changed first, until deleted', () => {
         const older = { ...pulling('hero', 'chirrut'), updatedAt: 1 };
         const newer = { ...pulling('villain'), updatedAt: 2 };
-        saveDraft(newer);
-        saveDraft(older);
+        saveDraft(newer, library);
+        saveDraft(older, library);
 
         expect(loadDrafts(library)).toEqual([newer, older]);
         deleteDraft(newer.id);

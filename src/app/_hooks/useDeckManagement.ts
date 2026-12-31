@@ -1,5 +1,5 @@
 import { isSelfHosted } from '@/app/_utils/selfHosted';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { SwuGameFormat, GamesToWinMode, DefaultFormat, CardPool, IMatchConfiguration } from '@/app/_constants/constants';
 import { StoredDeck, DisplayDeck } from '@/app/_components/_sharedcomponents/Cards/CardTypes';
 import { 
@@ -8,7 +8,8 @@ import {
     checkSwuStatsLinkStatus,
     ISwuStatsDeckItem 
 } from '@/app/_utils/ServerAndLocalStorageUtils';
-import { clearDeckToPlay, getDeckToPlay } from '@/app/_utils/deckBuilder/draftStorage';
+import { onDeckChange } from '@/app/_utils/deckBuilder/deckSync';
+import { listPlayableDecks, onDeckToPlayChosen, refreshPlayableDecksAsync } from '@/app/_utils/deckBuilder/playableDecks';
 import { useUser } from '@/app/_contexts/User.context';
 import { useErrorScreen } from '@/app/_contexts/ErrorScreen.context';
 import { useSession } from 'next-auth/react';
@@ -53,12 +54,9 @@ export const useDeckManagement = (): IDeckManagementState => {
     const { data: session } = useSession();
     const { showErrorScreen } = useErrorScreen();
     
-    // a deck sent here with the deck builder's Play button, filled in as a new deck this once
-    const [deckToPlay] = useState(getDeckToPlay);
-
     // Deck Preferences State
     const [showSavedDecks, setShowSavedDecks] = useState<boolean>(() => {
-        return localStorage.getItem('useSavedDecks') === 'true' && deckToPlay === null;
+        return localStorage.getItem('useSavedDecks') === 'true';
     });
 
     const [favoriteDeck, setFavoriteDeck] = useState<string>(() => {
@@ -105,11 +103,41 @@ export const useDeckManagement = (): IDeckManagementState => {
         return (stored as GamesToWinMode) || DefaultFormat.gamesToWinMode;
     });
 
-    const [deckLink, setDeckLink] = useState<string>(deckToPlay ?? '');
-    useEffect(clearDeckToPlay, []);
+    const [deckLink, setDeckLink] = useState<string>('');
     const [saveDeck, setSaveDeck] = useState<boolean>(false);
     const [savedDecks, setSavedDecks] = useState<StoredDeck[]>([]);
     const [isLoadingSavedDecks, setIsLoadingSavedDecks] = useState<boolean>(true);
+
+    // the decks from a self-hosted server's deck builder come before the saved links
+    const [builderDecks, setBuilderDecks] = useState<StoredDeck[]>([]);
+    const listedDecks = useMemo(() => [...builderDecks, ...savedDecks], [builderDecks, savedDecks]);
+    useEffect(() => {
+        if (!isSelfHosted()) {
+            return;
+        }
+        const showBuilderDecks = () => setBuilderDecks(listPlayableDecks());
+        showBuilderDecks();
+        void refreshPlayableDecksAsync().then(showBuilderDecks);
+        const stopWatching = onDeckChange(showBuilderDecks);
+        const stopListening = onDeckToPlayChosen((deckId) => {
+            showBuilderDecks();
+            setShowSavedDecks(true);
+            setFavoriteSavedDeck(deckId);
+        });
+        return () => {
+            stopWatching();
+            stopListening();
+        };
+    }, []);
+    useEffect(() => {
+        // the deck changed last, until the player chooses one
+        if (builderDecks.length > 0 && !isLoadingSavedDecks && !listedDecks.some((deck) => deck.deckID === favoriteSavedDeck)) {
+            setFavoriteSavedDeck(builderDecks[0].deckID);
+            if (localStorage.getItem('useSavedDecks') === null) {
+                setShowSavedDecks(true);
+            }
+        }
+    }, [builderDecks, listedDecks, isLoadingSavedDecks, favoriteSavedDeck]);
 
     // SWU Stats integration state
     const [swuStatsDecks, setSwuStatsDecks] = useState<ISwuStatsDeckItem[]>([]);
@@ -287,7 +315,7 @@ export const useDeckManagement = (): IDeckManagementState => {
             setFavoriteDeck(selectDeck);
         }
 
-        if (localStorage.getItem('useSavedDecks') == null && deckToPlay === null) {
+        if (localStorage.getItem('useSavedDecks') == null) {
             setShowSavedDecks(true);
         }
     }, [favoriteDeck]);
@@ -371,7 +399,7 @@ export const useDeckManagement = (): IDeckManagementState => {
         deckPreferencesHandlers,
         deckLink,
         setDeckLink: handleSetDeckLink,
-        savedDecks,
+        savedDecks: listedDecks,
         setSavedDecks,
         fetchDecks,
         isLoadingSavedDecks,

@@ -15,8 +15,18 @@ export interface IDecklist {
     sideboard?: IDeckCard[];
 }
 
+/** A decklist as the deck builder writes it. A leader or base that hasn't been picked yet is null. */
+export interface IPlayableDecklist {
+    metadata: { name: string };
+    leader: IDeckCard | null;
+    secondleader: IDeckCard | null;
+    base: IDeckCard | null;
+    deck: IDeckCard[];
+    sideboard: IDeckCard[];
+}
+
 /** The deck as SWUDB's JSON, which the lobby and the deck sites take. The cut cards and the drawer are left out. */
-export const toDecklist = (draft: IDeckDraft, library: ICardLibrary) => {
+export const toDecklist = (draft: IDeckDraft, library: ICardLibrary): IPlayableDecklist => {
     const entryOf = (card: IDraftCard | null) => {
         const libraryCard = card && library.byId.get(card.cardId);
         return libraryCard ? { id: printingCode(libraryCard.setId), count: 1 } : null;

@@ -78,3 +78,26 @@ export const draggableStyles = {
     WebkitTouchCallout: 'none',
     '&:focus-visible': { outline: `3px solid ${Palette.accent}`, outlineOffset: '2px' },
 } as const;
+
+/** The paper of a dialog: a heading, a few words, fields, and its buttons */
+export const dialogStyles = {
+    boxSizing: 'border-box',
+    width: 'min(460px, calc(100vw - 32px))',
+    margin: 0,
+    padding: '20px',
+    borderRadius: '14px',
+    background: Palette.bar,
+    backgroundImage: 'none',
+    color: Palette.ink,
+    border: `1px solid ${Palette.line}`,
+    '& h2': { margin: '0 0 6px', fontSize: '20px', fontWeight: 600 },
+    '& p': { margin: '0 0 12px', color: Palette.muted, fontSize: '15px', lineHeight: 1.4 },
+    '& .error': { color: Palette.cut },
+    '& input, & textarea': { width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${Palette.line}`, background: 'rgba(0, 0, 0, 0.35)', color: Palette.ink, font: 'inherit', fontSize: '16px', resize: 'vertical' },
+    '& .buttons': { display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' },
+    '& button': { ...smallButton, height: '42px', padding: '0 16px' },
+    '& button.main': { background: Palette.accent, color: '#00131c' },
+};
+
+/** A message at the bottom of the page */
+export const messageStyles = { background: '#0a1017', color: Palette.ink, border: `1px solid ${Palette.line}`, fontSize: '15px' };

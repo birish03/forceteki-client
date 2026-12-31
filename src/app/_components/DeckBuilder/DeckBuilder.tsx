@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { useCardImageLocale } from '@/app/_contexts/CardImageLocale.context';
 import { type IActiveDrag, type IPoint, useCardDrag } from '@/app/_hooks/useCardDrag';
 import { useDraftHistory } from '@/app/_hooks/useDraftHistory';
+import { describeKeptBoth, useDraftSaving } from '@/app/_hooks/useDraftSaving';
 import { fetchDeckData } from '@/app/_utils/fetchDeckData';
 import { cardName, fetchCardLibraryAsync, type ICardLibrary, type ILibraryCard, isLandscape, libraryCardImageURL } from '@/app/_utils/deckBuilder/cardLibrary';
 import { type ICardFilters, NoFilters } from '@/app/_utils/deckBuilder/cardSearch';
@@ -17,11 +18,14 @@ import {
 } from '@/app/_utils/deckBuilder/deckDraft';
 import { fromDecklist, type IDecklist, toDecklist } from '@/app/_utils/deckBuilder/decklist';
 import { deckStatusOf, providedAspects } from '@/app/_utils/deckBuilder/deckRules';
-import { deleteDraft, loadCurrentDraftId, loadDrafts, loadView, saveDraft, saveView, setDeckToPlay } from '@/app/_utils/deckBuilder/draftStorage';
+import { deleteDeck, type ISyncResult, syncDecksAsync } from '@/app/_utils/deckBuilder/deckSync';
+import { loadCurrentDraft, loadDrafts, loadView, saveDraft, saveView } from '@/app/_utils/deckBuilder/draftStorage';
+import { chooseDeckToPlay } from '@/app/_utils/deckBuilder/playableDecks';
+import { getStoredNickname } from '@/app/_utils/selfHosted';
 import { cardSizeOf, findPileAt, PileStep } from '@/app/_utils/deckBuilder/tableLayout';
 import { randomUUID } from '@/app/_utils/randomUUID';
 import { CardLibraryProvider } from './CardLibraryContext';
-import { cardFaceStyles, Palette, smallButton } from './deckBuilderStyles';
+import { cardFaceStyles, messageStyles, Palette, smallButton } from './deckBuilderStyles';
 import { CardsView, type DragPayload, type DropArea, type IDeckBuilderView, type IOpenMenu, type IPreview, PanelMode, ResultLayout, SideTray } from './DeckBuilderTypes';
 import { flyCard } from './flyCard';
 import CardBinder from './_subcomponents/CardBinder';
@@ -33,6 +37,7 @@ import CardTable from './_subcomponents/CardTable';
 import DeckSlots from './_subcomponents/DeckSlots';
 import DeckToolbar from './_subcomponents/DeckToolbar';
 import SideTrays from './_subcomponents/SideTrays';
+import ProfileDialog from '../Profile/ProfileDialog';
 
 const DefaultView: IDeckBuilderView = {
     mode: PanelMode.Split,
@@ -46,6 +51,9 @@ const DefaultView: IDeckBuilderView = {
 };
 const NewDeckName = 'New deck';
 const SplitRange = { min: 28, max: 74 };
+
+/** How long to wait for what was changed on another device before showing what this browser has */
+const SyncWaitMs = 3000;
 
 /** How many cards of a dragged pile are drawn under the pointer */
 const MaxGhostCards = 10;
@@ -64,12 +72,20 @@ interface IFlight {
  */
 const DeckBuilder: React.FC = () => {
     const [library, setLibrary] = useState<ICardLibrary | null>(null);
+    const [synced, setSynced] = useState<ISyncResult | null>(null);
     const [hasFailed, setHasFailed] = useState(false);
 
     const load = useCallback(async () => {
         setHasFailed(false);
         try {
-            setLibrary(await fetchCardLibraryAsync());
+            const waiting = new Promise<null>((resolve) => window.setTimeout(resolve, SyncWaitMs, null));
+            const syncing = syncDecksAsync().catch((error) => {
+                console.error('Deck builder: could not sync the decks', error);
+                return null;
+            });
+            const [cards, result] = await Promise.all([fetchCardLibraryAsync(), Promise.race([syncing, waiting])]);
+            setSynced(result);
+            setLibrary(cards);
         } catch (error) {
             console.error('Deck builder: could not load the cards', error);
             setHasFailed(true);
@@ -90,27 +106,32 @@ const DeckBuilder: React.FC = () => {
     }
     return (
         <CardLibraryProvider value={library}>
-            <DeckBuilderTable library={library} />
+            <DeckBuilderTable library={library} synced={synced} />
         </CardLibraryProvider>
     );
 };
 
-const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
+interface IDeckBuilderTableProps {
+    library: ICardLibrary;
+
+    /** What bringing the decks up to date came to, if there is a profile and the server answered in time */
+    synced: ISyncResult | null;
+}
+
+const DeckBuilderTable: React.FC<IDeckBuilderTableProps> = ({ library, synced }) => {
     const router = useRouter();
     const locale = useCardImageLocale();
     const isNarrow = useMediaQuery('(max-width: 640px)');
-    const { draft, getDraft, change, undo, redo, open, canUndo, canRedo } = useDraftHistory(() => {
-        const drafts = loadDrafts(library);
-        const currentId = loadCurrentDraftId();
-        return drafts.find((candidate) => candidate.id === currentId) ?? drafts[0] ?? createDraft(NewDeckName);
-    });
+    const history = useDraftHistory(() => loadCurrentDraft(library, NewDeckName));
+    const { draft, getDraft, change, undo, redo, open, canUndo, canRedo } = history;
     const [view, setView] = useState<IDeckBuilderView>(() => loadView({ ...DefaultView, zoom: isNarrow ? 0.75 : DefaultView.zoom }));
     const [filters, setFilters] = useState<ICardFilters>(NoFilters);
     const [selected, setSelected] = useState<ReadonlySet<string>>(NoKeys);
     const [settled, setSettled] = useState<ReadonlySet<string>>(NoKeys);
     const [menu, setMenu] = useState<IOpenMenu | null>(null);
     const [preview, setPreview] = useState<IPreview | null>(null);
-    const [message, setMessage] = useState<string | null>(null);
+    const [message, setMessage] = useState<string | null>(() => (synced?.keptBoth.length ? describeKeptBoth(synced.keptBoth) : null));
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
 
     const pageRef = useRef<HTMLDivElement>(null);
     const scrollerRef = useRef<HTMLDivElement>(null);
@@ -120,13 +141,7 @@ const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
     const changeView = (next: Partial<IDeckBuilderView>) => setView((current) => ({ ...current, ...next }));
     useEffect(() => saveView(view), [view]);
 
-    const isUntouched = !canUndo && !canRedo;
-    useEffect(() => {
-        // a deck that was only opened is as it was saved, and an empty new one isn't worth saving
-        if (!isUntouched && !saveDraft(draft)) {
-            setMessage('This browser isn\'t keeping your changes: its storage is full or turned off.');
-        }
-    }, [draft, isUntouched]);
+    const saveState = useDraftSaving(library, history, setMessage);
 
     const status = useMemo(() => deckStatusOf(draft, library), [draft, library]);
     const pulled = useMemo(() => new Set(deckCards(draft).map((card) => card.cardId)), [draft]);
@@ -369,7 +384,7 @@ const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
         scrollerRef.current?.scrollTo(0, 0);
     };
     const openNewDraft = (next: IDeckDraft) => {
-        saveDraft(next);
+        saveDraft(next, library);
         openDraft(next);
     };
 
@@ -407,7 +422,8 @@ const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
     };
 
     const play = () => {
-        if (setDeckToPlay(JSON.stringify(toDecklist(draft, library)))) {
+        // saved again, as a deck that was only opened may be from before decks were listed
+        if (saveDraft(draft, library) && chooseDeckToPlay(draft.id)) {
             router.push('/');
         } else {
             void copyDecklist();
@@ -569,7 +585,8 @@ const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
                             setMessage('This is the copy. The original is under its own name.');
                         }}
                         onDelete={() => {
-                            deleteDraft(draft.id);
+                            deleteDeck(draft.id);
+                            void syncDecksAsync().catch(() => setMessage('Deleted here. It goes from your profile once the server can be reached.'));
                             openDraft(loadDrafts(library)[0] ?? createDraft(NewDeckName));
                         }}
                         onOpen={openNewDraft}
@@ -577,6 +594,8 @@ const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
                         onImport={importDeck}
                         onCopy={() => void copyDecklist()}
                         onPlay={play}
+                        saveState={saveState}
+                        onOpenProfile={() => setIsProfileOpen(true)}
                         sizeButton={sizeButton(PanelMode.Table)}
                     />
                     <DeckSlots
@@ -727,7 +746,14 @@ const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
                 onToggleHighlight={(cardId) => change((current) => toggleHighlight(current, [cardId]))}
                 onChooseArt={(cardId, artId) => change((current) => chooseArt(current, cardId, artId))}
             />
-            <Snackbar open={message !== null} autoHideDuration={4500} onClose={(_, reason) => reason !== 'clickaway' && setMessage(null)} message={message} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} sx={{ pointerEvents: 'none' }} ContentProps={{ sx: { background: '#0a1017', color: Palette.ink, border: `1px solid ${Palette.line}`, fontSize: '15px' } }} />
+            <ProfileDialog
+                isOpen={isProfileOpen}
+                onClose={() => setIsProfileOpen(false)}
+                nickname={getStoredNickname() ?? ''}
+                onMessage={setMessage}
+                onClosed={() => openDraft(loadCurrentDraft(library, NewDeckName))}
+            />
+            <Snackbar open={message !== null} autoHideDuration={4500} onClose={(_, reason) => reason !== 'clickaway' && setMessage(null)} message={message} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} sx={{ pointerEvents: 'none' }} ContentProps={{ sx: messageStyles }} />
         </Box>
     );
 };

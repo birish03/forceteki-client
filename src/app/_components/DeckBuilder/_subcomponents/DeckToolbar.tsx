@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Box, Dialog, Divider, ListItemText, Menu, MenuItem } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
+import CloudDoneIcon from '@mui/icons-material/CloudDone';
+import CloudOffIcon from '@mui/icons-material/CloudOff';
+import CloudSyncIcon from '@mui/icons-material/CloudSync';
 import HomeIcon from '@mui/icons-material/Home';
 import RedoIcon from '@mui/icons-material/Redo';
 import StyleIcon from '@mui/icons-material/Style';
@@ -8,9 +11,10 @@ import UndoIcon from '@mui/icons-material/Undo';
 import AutoAwesomeMotionIcon from '@mui/icons-material/AutoAwesomeMotion';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import Link from 'next/link';
+import { SaveState } from '@/app/_hooks/useDraftSaving';
 import type { ICardLibrary } from '@/app/_utils/deckBuilder/cardLibrary';
 import { type IDeckDraft, mainDeckCards, TidyBy } from '@/app/_utils/deckBuilder/deckDraft';
-import { Palette, smallButton } from '../deckBuilderStyles';
+import { dialogStyles, Palette, smallButton } from '../deckBuilderStyles';
 
 interface IDeckToolbarProps {
     library: ICardLibrary;
@@ -37,9 +41,19 @@ interface IDeckToolbarProps {
     onCopy: () => void;
     onPlay: () => void;
 
+    saveState: SaveState;
+    onOpenProfile: () => void;
+
     /** Gives the table the whole page, or shares it again */
     sizeButton: React.ReactNode;
 }
+
+const saveStates: Record<SaveState, { text: string; icon: React.ReactNode }> = {
+    [SaveState.InBrowser]: { text: 'Kept in this browser only.', icon: <CloudOffIcon /> },
+    [SaveState.Saving]: { text: 'Saving to your profile…', icon: <CloudSyncIcon /> },
+    [SaveState.Saved]: { text: 'Saved to your profile.', icon: <CloudDoneIcon /> },
+    [SaveState.Waiting]: { text: 'Kept in this browser until the server can be reached.', icon: <CloudOffIcon /> },
+};
 
 const tidyNames: [TidyBy, string][] = [
     [TidyBy.Straighten, 'Line up my piles'],
@@ -51,22 +65,9 @@ const tidyNames: [TidyBy, string][] = [
 
 export const ZoomRange = { min: 0.6, max: 1.8 };
 
-const dialogPaper = {
-    sx: {
-        width: 'min(460px, calc(100vw - 32px))', margin: 0, padding: '20px', borderRadius: '14px', background: Palette.bar, backgroundImage: 'none', color: Palette.ink, border: `1px solid ${Palette.line}`,
-        '& h2': { margin: '0 0 6px', fontSize: '20px', fontWeight: 600 },
-        '& p': { margin: '0 0 12px', color: Palette.muted, fontSize: '15px', lineHeight: 1.4 },
-        '& .error': { color: Palette.cut },
-        '& input, & textarea': { width: '100%', boxSizing: 'border-box', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${Palette.line}`, background: 'rgba(0, 0, 0, 0.35)', color: Palette.ink, font: 'inherit', fontSize: '16px', resize: 'vertical' },
-        '& .buttons': { display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' },
-        '& button': { ...smallButton, height: '42px', padding: '0 16px' },
-        '& button.main': { background: Palette.accent, color: '#00131c' },
-    },
-};
-
 /** The deck's name and the other decks, and what can be done with the whole table */
 const DeckToolbar: React.FC<IDeckToolbarProps> = ({
-    library, draft, canUndo, canRedo, canPlay, zoom, onZoom, onUndo, onRedo, onTidy, onRename, onNew, onDuplicate, onDelete, onOpen, getDrafts, onImport, onCopy, onPlay, sizeButton,
+    library, draft, canUndo, canRedo, canPlay, zoom, onZoom, onUndo, onRedo, onTidy, onRename, onNew, onDuplicate, onDelete, onOpen, getDrafts, onImport, onCopy, onPlay, saveState, onOpenProfile, sizeButton,
 }) => {
     const [deckMenu, setDeckMenu] = useState<{ anchor: HTMLElement; drafts: IDeckDraft[] } | null>(null);
     const [tidyMenu, setTidyMenu] = useState<HTMLElement | null>(null);
@@ -114,7 +115,8 @@ const DeckToolbar: React.FC<IDeckToolbarProps> = ({
             padding: '10px 12px',
             background: Palette.bar,
             '& button, & a': { ...smallButton, textDecoration: 'none' },
-            '& .deckName': { flex: '0 1 auto', maxWidth: '230px', fontSize: '17px', justifyContent: 'flex-start', '& span': { overflow: 'hidden', textOverflow: 'ellipsis' } },
+            '& .deckName': { flex: '0 1 auto', maxWidth: '230px', fontSize: '17px', justifyContent: 'flex-start', '& span': { overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.4 } },
+            '& .saveState': { color: Palette.muted, '& svg': { fontSize: '19px' } },
             '& .play': { background: Palette.accent, color: '#00131c', '@media (hover: hover)': { '&:hover:not(:disabled)': { background: '#5bd4ff' } } },
             '& label': { display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto', color: Palette.muted, '& svg': { fontSize: '20px' } },
             '& input[type=range]': { width: '76px', height: '32px', accentColor: Palette.accent },
@@ -128,6 +130,7 @@ const DeckToolbar: React.FC<IDeckToolbarProps> = ({
             <button type="button" className="deckName" aria-haspopup="menu" onClick={(event) => setDeckMenu({ anchor: event.currentTarget, drafts: getDrafts() })}>
                 <span>{draft.name}</span> <ArrowDropDownIcon />
             </button>
+            <button type="button" className="saveState" aria-label={`${saveStates[saveState].text} Your profile`} title={saveStates[saveState].text} onClick={onOpenProfile}>{saveStates[saveState].icon}</button>
             <button type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={onUndo}><UndoIcon /></button>
             <button type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={onRedo}><RedoIcon /></button>
             <button type="button" aria-haspopup="menu" disabled={draft.piles.length === 0} onClick={(event) => setTidyMenu(event.currentTarget)}><AutoAwesomeMotionIcon /> Tidy</button>
@@ -168,7 +171,7 @@ const DeckToolbar: React.FC<IDeckToolbarProps> = ({
                 ))}
             </Menu>
 
-            <Dialog open={dialog !== null} onClose={() => setDialog(null)} slotProps={{ paper: dialogPaper }}>
+            <Dialog open={dialog !== null} onClose={() => setDialog(null)} slotProps={{ paper: { sx: dialogStyles } }}>
                 <form onSubmit={submit}>
                     {dialog === 'rename' && (
                         <>
@@ -179,7 +182,7 @@ const DeckToolbar: React.FC<IDeckToolbarProps> = ({
                     {dialog === 'delete' && (
                         <>
                             <h2>Delete “{draft.name}”?</h2>
-                            <p>Its cards, piles and cuts are removed from this browser. This can&apos;t be undone.</p>
+                            <p>{saveState === SaveState.InBrowser ? 'Its cards, piles and cuts are removed from this browser.' : 'Its cards, piles and cuts are gone from your profile, on every device.'} This can&apos;t be undone.</p>
                         </>
                     )}
                     {dialog === 'import' && (

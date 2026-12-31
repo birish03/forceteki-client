@@ -1,7 +1,8 @@
 'use client';
 import React, { useEffect, useState } from 'react';
-import { Box, Typography } from '@mui/material';
-import { getStoredNickname, isSelfHosted } from '@/app/_utils/selfHosted';
+import { Box, Button, Typography } from '@mui/material';
+import ProfileDialog from '@/app/_components/Profile/ProfileDialog';
+import { checkNickname, getStoredNickname, isSelfHosted, storeNickname } from '@/app/_utils/selfHosted';
 import NicknameForm from './NicknameForm';
 
 /**
@@ -12,6 +13,17 @@ const NicknameGate: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     const selfHosted = isSelfHosted();
     // undefined until the browser's storage has been read
     const [nickname, setNickname] = useState<string | null | undefined>(selfHosted ? undefined : null);
+
+    const [isProfileOpen, setIsProfileOpen] = useState(false);
+
+    /** A profile opened on this device brings its name along */
+    const takeNameOf = (profileName: string) => {
+        const checked = checkNickname(profileName);
+        if ('nickname' in checked) {
+            storeNickname(checked.nickname);
+            setNickname(checked.nickname);
+        }
+    };
 
     useEffect(() => {
         if (selfHosted) {
@@ -65,6 +77,8 @@ const NicknameGate: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     This is how the other players see you in the lobby, the game and the chat. You can change it later on the home page.
                 </Typography>
                 <NicknameForm submitLabel="Continue" onSaved={setNickname} />
+                <Button variant="text" onClick={() => setIsProfileOpen(true)}>I have a profile here</Button>
+                <ProfileDialog isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} nickname="" onOpened={takeNameOf} />
             </Box>
         </Box>
     );
