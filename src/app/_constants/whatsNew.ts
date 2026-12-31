@@ -13,6 +13,11 @@ export interface IWhatsNewEntry {
 export const whatsNew: IWhatsNewEntry[] = [
     {
         date: '2026-12-31',
+        title: '300 cards fixed',
+        text: 'Every card was checked for games of three and four. When Cad Bane has an opponent choose one of their units, for example, they now see only their own.',
+    },
+    {
+        date: '2026-12-31',
         title: 'Your decks on any device',
         text: 'Make a profile with a name and three cards. Your decks are saved in it, piles and all, and you can take a copy of a friend\'s deck.',
     },
