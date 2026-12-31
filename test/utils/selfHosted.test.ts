@@ -50,6 +50,10 @@ describe('anonymousIdentityFields', () => {
 
         await savePreferencesGeneric(null, { cosmetics: { cardArt: CardArtChoice.Standard } }, vi.fn());
         expect(anonymousIdentityFields(loadPreferencesFromLocalStorage().cosmetics)).toEqual({ cosmetics: { cardArt: CardArtChoice.Standard } });
+
+        // back to the default, which the server knows by there being no choice
+        await savePreferencesGeneric(null, { cosmetics: { cardArt: undefined } }, vi.fn());
+        expect(anonymousIdentityFields(loadPreferencesFromLocalStorage().cosmetics)).toEqual({});
     });
 
     it('carries nothing on any other server', () => {

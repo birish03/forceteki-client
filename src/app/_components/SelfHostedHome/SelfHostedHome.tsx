@@ -139,6 +139,16 @@ const SelfHostedHome: React.FC = () => {
 
                 <HomePagePlayMode />
 
+                <Box sx={styles.nicknameCard}>
+                    <Box sx={styles.nicknameRow}>
+                        <Box>
+                            <Typography sx={styles.label}>Sealed and Draft</Typography>
+                            <Typography sx={styles.cosmeticsHint}>Open packs, build a deck, and play friends or bots</Typography>
+                        </Box>
+                        <Button variant="contained" onClick={() => router.push('/limited')} data-testid="self-hosted-limited">Open packs</Button>
+                    </Box>
+                </Box>
+
                 <Typography sx={styles.help}>
                     <strong>Joining a friend&apos;s game?</strong> Open the invite link they send you. To host, create a lobby
                     above, then use <em>Copy Invite Link</em> in the lobby and share it.

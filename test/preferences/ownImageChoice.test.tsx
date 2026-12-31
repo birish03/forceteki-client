@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CosmeticsTab from '@/app/_components/_sharedcomponents/Preferences/PreferencesSubElementVariants/CosmeticsTab';
 import { RegisteredCosmeticType } from '@/app/_components/_sharedcomponents/Preferences/Preferences.types';
 import { CosmeticsProvider } from '@/app/_contexts/CosmeticsContext';
+import { CardArtChoice } from '@/app/_contexts/UserTypes';
 import { ServerApiService } from '@/app/_services/ServerApiService';
 import { loadLocalCosmetics, saveLocalCosmetics } from '@/app/_utils/localCosmetics';
 import { loadPreferencesFromLocalStorage, savePreferencesToLocalStorage } from '@/app/_utils/ServerAndLocalStorageUtils';
@@ -70,6 +71,19 @@ describe('Choosing an image of the player\'s own', () => {
 
         await waitFor(() => expect(loadPreferencesFromLocalStorage().cosmetics?.cardback).toBe('cardback-black-sleeves'));
         expect(loadLocalCosmetics().cardback?.inUse).toBe(false);
+    });
+
+    it('is next to the choice of card art, which is the default until one is chosen, and can be again', async () => {
+        renderCosmeticsTab();
+        await screen.findByText('Black Sleeves');
+        const chosen = () => screen.getAllByRole<HTMLInputElement>('radio', { hidden: true }).find(({ checked }) => checked)?.value;
+        expect(chosen()).toBe('default');
+
+        for (const [value, saved] of [[CardArtChoice.BestAvailable, CardArtChoice.BestAvailable], ['default', undefined]]) {
+            fireEvent.click(screen.getAllByRole<HTMLInputElement>('radio', { hidden: true }).find((radio) => radio.value === value)!);
+            await waitFor(() => expect(chosen()).toBe(value));
+            await waitFor(() => expect(loadPreferencesFromLocalStorage().cosmetics?.cardArt).toBe(saved));
+        }
     });
 
     it('can be removed', async () => {

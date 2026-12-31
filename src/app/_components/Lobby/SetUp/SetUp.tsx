@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation'
 import { ILobbyUserProps } from '@/app/_components/Lobby/LobbyTypes';
 import { GamesToWinMode } from '@/app/_constants/constants';
 import { useChatTypingState } from '@/app/_hooks/useChatTypingState';
+import { pathAfterGame } from '@/app/_utils/limited';
 
 const SetUp: React.FC = ({
 }) => {
@@ -50,7 +51,7 @@ const SetUp: React.FC = ({
 
     const handleExit = () => {
         sendMessage('manualDisconnect');
-        router.push('/');
+        router.push(pathAfterGame(lobbyState));
     }
 
     // ------------------------STYLES------------------------//
