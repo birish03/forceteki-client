@@ -61,6 +61,7 @@ export const readDraft = (value: unknown, library: ICardLibrary): IDeckDraft | n
             cards: cardsOf(pile.cards),
         })).filter((pile) => pile.cards.length > 0),
         cut: cardsOf(value.cut),
+        drawer: cardsOf(value.drawer),
         highlighted: Array.isArray(value.highlighted) ? value.highlighted.filter((cardId) => typeof cardId === 'string') : [],
         arts: isRecord(value.arts)
             ? Object.fromEntries(Object.entries(value.arts).filter((entry): entry is [string, string] => typeof entry[1] === 'string'))

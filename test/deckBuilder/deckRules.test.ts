@@ -78,7 +78,8 @@ describe('The library', () => {
 
 describe('Decklists', () => {
     it('writes a decklist the lobby\'s form accepts, and reads it back as the same deck', () => {
-        const draft = pulling('hero', 'hero2', 'base', 'chirrut', 'reprint', 'swarm', 'swarm');
+        const inDrawer = { key: 'set aside', cardId: 'event' };
+        const draft = { ...pulling('hero', 'hero2', 'base', 'chirrut', 'reprint', 'swarm', 'swarm'), drawer: [inDrawer] };
         const decklist = toDecklist(draft, library);
 
         expect(decklist).toMatchObject({ leader: { id: 'SOR_001' }, secondleader: { id: 'SOR_002' }, base: { id: 'SOR_004' } });
@@ -91,9 +92,11 @@ describe('Decklists', () => {
     });
 
     it('reads any printing of a card, and names the cards it doesn\'t know', () => {
-        const { draft, unknown } = fromDecklist({ deck: [{ id: 'SOR_9', count: 3 }, { id: 'XYZ_001', count: 1 }], sideboard: [{ id: 'SOR_006', count: 1 }] }, library, 800);
+        const { draft, unknown } = fromDecklist({ deck: [{ id: 'SOR_9', count: 3 }, { id: 'XYZ_001', count: 1 }], sideboard: [{ id: 'SOR_006', count: 1 }, { id: 'SHD_003', count: 1 }] }, library, 800);
 
-        expect(deckCards(draft).map((card) => card.cardId)).toEqual(['chirrut', 'reprint']);
+        expect(deckCards(draft).map((card) => card.cardId)).toEqual(['reprint']);
+        // a sideboard goes in the drawer, without what is in the deck already
+        expect(draft.drawer.map((card) => card.cardId)).toEqual(['chirrut']);
         expect(unknown).toEqual(['XYZ_001']);
     });
 });
@@ -113,12 +116,14 @@ describe('Saved decks', () => {
     });
 
     it('lose only what can\'t be read', () => {
-        const stored = { ...pulling('chirrut', 'event'), highlighted: null, cut: [{ key: 'x', cardId: 'no such card' }] };
+        // as saved before there was a drawer
+        const stored = { ...pulling('chirrut', 'event'), drawer: undefined, highlighted: null, cut: [{ key: 'x', cardId: 'no such card' }] };
         const draft = readDraft(stored, library);
 
         expect(deckCards(draft!)).toHaveLength(2);
         expect(draft?.highlighted).toEqual([]);
         expect(draft?.cut).toEqual([]);
+        expect(draft?.drawer).toEqual([]);
         expect(readDraft('nonsense', library)).toBeNull();
     });
 });

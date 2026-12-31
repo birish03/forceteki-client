@@ -1,6 +1,6 @@
 import type { IDeckCard } from '@/app/_utils/deckTypes';
 import { type ICardLibrary, printingCode } from './cardLibrary';
-import { createDraft, createDraftCard, type IDeckDraft, type IDraftCard, mainDeckCards, placeCards, TidyBy, tidyTable } from './deckDraft';
+import { createDraft, createDraftCard, deckCards, type IDeckDraft, type IDraftCard, mainDeckCards, placeCards, TidyBy, tidyTable } from './deckDraft';
 
 /** What the deck builder reads of a decklist: SWUDB's JSON, which the other deck sites export too */
 export interface IDecklist {
@@ -15,7 +15,7 @@ export interface IDecklist {
     sideboard?: IDeckCard[];
 }
 
-/** The deck as SWUDB's JSON, which the lobby and the deck sites take. The cut cards are left out. */
+/** The deck as SWUDB's JSON, which the lobby and the deck sites take. The cut cards and the drawer are left out. */
 export const toDecklist = (draft: IDeckDraft, library: ICardLibrary) => {
     const entryOf = (card: IDraftCard | null) => {
         const libraryCard = card && library.byId.get(card.cardId);
@@ -36,7 +36,7 @@ export const toDecklist = (draft: IDeckDraft, library: ICardLibrary) => {
     };
 };
 
-/** A new draft from a decklist, its cards sorted by cost, and the cards in it the server doesn't know */
+/** A new draft from a decklist, its cards sorted by cost and its sideboard in the drawer, and the cards in it the server doesn't know */
 export const fromDecklist = (decklist: IDecklist, library: ICardLibrary, tableWidth: number): { draft: IDeckDraft; unknown: string[] } => {
     const table = { library, width: tableWidth };
     const unknown: string[] = [];
@@ -62,11 +62,14 @@ export const fromDecklist = (decklist: IDecklist, library: ICardLibrary, tableWi
     if (base) {
         draft = placeCards(draft, [base], { type: 'base' }, table);
     }
-    // a card in both the deck and the sideboard is still one card
-    const entries = new Map([decklist.sideboard, decklist.deck].flatMap((list) => (Array.isArray(list) ? list : [])).filter(Boolean).map((entry) => [entry.id, entry]));
-    const cards = draftCardsOf([...entries.values()]);
+    // a list may name a card twice, and a card in both the deck and the sideboard is still one card
+    const listOf = (list: unknown): IDeckCard[] =>
+        [...new Map((Array.isArray(list) ? list as IDeckCard[] : []).filter(Boolean).map((entry) => [entry.id, entry])).values()];
+    const cards = draftCardsOf(listOf(decklist.deck));
     if (cards.length > 0) {
         draft = placeCards(draft, cards, { type: 'spot', x: 0, y: 0 }, table);
     }
+    const inDeck = new Set(deckCards(draft).map((card) => card.cardId));
+    draft.drawer = draftCardsOf(listOf(decklist.sideboard)).filter((card) => !inDeck.has(card.cardId));
     return { draft: tidyTable(draft, TidyBy.Cost, table), unknown };
 };

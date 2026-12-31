@@ -3,6 +3,7 @@ import { Box, Popover } from '@mui/material';
 import StarIcon from '@mui/icons-material/Star';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 import ContentCutIcon from '@mui/icons-material/ContentCut';
+import Inventory2Icon from '@mui/icons-material/Inventory2';
 import AddIcon from '@mui/icons-material/Add';
 import UndoIcon from '@mui/icons-material/Undo';
 import FlipIcon from '@mui/icons-material/Flip';
@@ -56,6 +57,7 @@ const CardMenuContent: React.FC<ICardMenuProps & { menu: IOpenMenu }> = ({
 
     const copy = menu.draftCard;
     const isCut = !!copy && draft.cut.some((candidate) => candidate.key === copy.key);
+    const isInDrawer = !!copy && draft.drawer.some((candidate) => candidate.key === copy.key);
     const isInPlace = !!copy && [...draft.leaders, draft.base].some((candidate) => candidate?.key === copy.key);
     const isHighlighted = draft.highlighted.includes(card.id);
     const artId = draft.arts[card.id];
@@ -113,8 +115,8 @@ const CardMenuContent: React.FC<ICardMenuProps & { menu: IOpenMenu }> = ({
                     {!copy && hasRoomFor(draft, library, card.id) && (
                         <button type="button" onClick={act(() => onPull(card.id))}><AddIcon /> Pull this card</button>
                     )}
-                    {copy && (isCut || isInPlace) && (
-                        <button type="button" onClick={act(() => onPlace(copy, { type: 'free' }))}><TableRestaurantIcon /> {isCut ? 'Bring back' : 'Move to the table'}</button>
+                    {copy && (isCut || isInDrawer || isInPlace) && (
+                        <button type="button" onClick={act(() => onPlace(copy, { type: 'free' }))}><TableRestaurantIcon /> {isCut ? 'Bring back' : isInDrawer ? 'Put in the deck' : 'Move to the table'}</button>
                     )}
                     {copy && !isInPlace && card.type === 'leader' && [0, 1].map((index) => (
                         <button key={index} type="button" onClick={act(() => onPlace(copy, { type: 'leader', index: index as 0 | 1 }))}>
@@ -127,8 +129,9 @@ const CardMenuContent: React.FC<ICardMenuProps & { menu: IOpenMenu }> = ({
                     <button type="button" onClick={act(() => onToggleHighlight(card.id))}>
                         {isHighlighted ? <StarIcon sx={{ color: Palette.highlight }} /> : <StarBorderIcon />} {isHighlighted ? 'Remove highlight' : 'Highlight'}
                     </button>
+                    {copy && !isInDrawer && <button type="button" onClick={act(() => onPlace(copy, { type: 'drawer' }))}><Inventory2Icon /> Move to the drawer</button>}
                     {copy && !isCut && <button type="button" onClick={act(() => onPlace(copy, { type: 'cut' }))}><ContentCutIcon /> Cut</button>}
-                    {copy && !isCut && !isInPlace && <button type="button" onClick={act(() => onSelect(copy))}><LibraryAddCheckIcon /> Select several</button>}
+                    {copy && !isCut && !isInDrawer && !isInPlace && <button type="button" onClick={act(() => onSelect(copy))}><LibraryAddCheckIcon /> Select several</button>}
                     {copy && <button type="button" onClick={act(() => onRemove(copy))}><UndoIcon /> Back to the binder</button>}
                     {card.type === 'leader' && <button type="button" onClick={() => setUnitSide(!unitSide)}><FlipIcon /> See the other side</button>}
                 </Box>

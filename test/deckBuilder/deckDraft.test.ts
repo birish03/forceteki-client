@@ -14,7 +14,7 @@ describe('A deck being built', () => {
         const result = pullCard(draft, cardId, defaultTargetFor(draft, library.byId.get(cardId)!), table);
         return result?.draft ?? draft;
     }, createDraft('Test'));
-    const keyOf = (draft: IDeckDraft, cardId: string) => [...deckCards(draft), ...draft.cut].find((card) => card.cardId === cardId)!;
+    const keyOf = (draft: IDeckDraft, cardId: string) => [...deckCards(draft), ...draft.cut, ...draft.drawer].find((card) => card.cardId === cardId)!;
     const idsOf = (cards: { cardId: string }[]) => cards.map((card) => card.cardId);
     const place = (draft: IDeckDraft, cardIds: string[], target: DropTarget) => placeCards(draft, cardIds.map((cardId) => keyOf(draft, cardId)), target, table);
 
@@ -48,6 +48,24 @@ describe('A deck being built', () => {
         const result = pullCard(cut, 'chirrut', { type: 'free' }, table)!;
         expect(result.key).toBe(cut.cut[0].key);
         expect(result.draft.cut).toEqual([]);
+    });
+
+    it('keeps cards in the drawer out of the deck, and swaps them back in', () => {
+        const draft = place(pulling('hero', 'chirrut', 'double'), ['hero', 'chirrut'], { type: 'drawer' });
+        expect(idsOf(draft.drawer)).toEqual(['hero', 'chirrut']);
+        expect(draft.leaders).toEqual([null, null]);
+        expect(idsOf(deckCards(draft))).toEqual(['double']);
+        // tidying up leaves the drawer as it is
+        expect(tidyTable(draft, TidyBy.Cost, table).drawer).toBe(draft.drawer);
+
+        const swapped = place(place(draft, ['chirrut'], { type: 'free' }), ['double'], { type: 'drawer' });
+        expect(idsOf(deckCards(swapped))).toEqual(['chirrut']);
+        expect(idsOf(swapped.drawer)).toEqual(['hero', 'double']);
+
+        // pulling the card again takes it out of the drawer, rather than adding another
+        const pulledAgain = pullCard(swapped, 'hero', { type: 'leader', index: 0 }, table)!;
+        expect(pulledAgain.key).toBe(draft.drawer[0].key);
+        expect(idsOf(pulledAgain.draft.drawer)).toEqual(['double']);
     });
 
     it('drops cards into a pile where they were let go, also within their own pile', () => {

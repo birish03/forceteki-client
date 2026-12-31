@@ -26,6 +26,11 @@ interface ICardTableProps {
     onPreview: (preview: IPreview | null) => void;
 }
 
+const MiddleButton = 1;
+
+/** How far the pointer moves before a press on the mat moves the table */
+const PanDistance = 4;
+
 interface IMarquee {
     x: number;
     y: number;
@@ -40,6 +45,7 @@ const CardTable: React.FC<ICardTableProps> = ({
     const library = useCardLibrary();
     const matRef = useRef<HTMLDivElement>(null);
     const [marquee, setMarquee] = useState<IMarquee | null>(null);
+    const [isPanning, setIsPanning] = useState(false);
     const [renaming, setRenaming] = useState<string | null>(null);
     const highlighted = useMemo(() => new Set(draft.highlighted), [draft.highlighted]);
 
@@ -54,57 +60,101 @@ const CardTable: React.FC<ICardTableProps> = ({
         .flatMap((pile, pileIndex) => pile.cards.map((card, index) => ({ card, pile, pileIndex, index })))
         .sort((a, b) => a.card.key.localeCompare(b.card.key)), [draft.piles]);
 
-    const stopMarquee = useRef<(() => void) | null>(null);
-    useEffect(() => () => stopMarquee.current?.(), []);
+    const stopFollowing = useRef<(() => void) | null>(null);
+    useEffect(() => () => stopFollowing.current?.(), []);
 
-    /** Dragging a mouse over the bare mat selects the cards it goes over; a finger scrolls the mat instead */
+    /** Follows the pointer that was pressed until it is let go */
+    const follow = (pressed: PointerEvent, onMove: (move: globalThis.PointerEvent) => void, onEnd: (wasLetGo: boolean) => void) => {
+        stopFollowing.current?.();
+        const move = (event: globalThis.PointerEvent) => event.pointerId === pressed.pointerId && onMove(event);
+        const stop = (wasLetGo: boolean) => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', cancel);
+            stopFollowing.current = null;
+            onEnd(wasLetGo);
+        };
+        const up = (event: globalThis.PointerEvent) => event.pointerId === pressed.pointerId && stop(true);
+        const cancel = (event: globalThis.PointerEvent) => event.pointerId === pressed.pointerId && stop(false);
+        stopFollowing.current = () => stop(false);
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', cancel);
+    };
+
+    /** Moves the table along with the pointer, as when dragging a map */
+    const pan = (event: PointerEvent, onClick?: () => void) => {
+        const scroller = scrollerRef.current;
+        if (!scroller) {
+            return;
+        }
+        const from = { x: event.clientX + scroller.scrollLeft, y: event.clientY + scroller.scrollTop };
+        let hasMoved = false;
+        onPreview(null);
+        follow(event, (move) => {
+            hasMoved ||= Math.hypot(move.clientX - event.clientX, move.clientY - event.clientY) >= PanDistance;
+            // the browser scrolls for a finger, which then ends the press
+            if (hasMoved && event.pointerType !== 'touch') {
+                setIsPanning(true);
+                scroller.scrollTo(from.x - move.clientX, from.y - move.clientY);
+            }
+        }, (wasLetGo) => {
+            setIsPanning(false);
+            if (wasLetGo && !hasMoved) {
+                onClick?.();
+            }
+        });
+    };
+
+    /** Selects the cards the pointer is dragged over, besides those selected already */
     const startMarquee = (event: PointerEvent) => {
-        if (event.button !== 0 || event.target !== event.currentTarget) {
-            return;
-        }
-        onSelect([]);
-        if (event.pointerType === 'touch') {
-            return;
-        }
-        event.preventDefault();
-        (document.activeElement as HTMLElement | null)?.blur();
         const toMat = (pointer: { clientX: number; clientY: number }) => {
             const mat = matRef.current?.getBoundingClientRect();
             return { x: (pointer.clientX - (mat?.left ?? 0)) / zoom, y: (pointer.clientY - (mat?.top ?? 0)) / zoom };
         };
         const start = toMat(event);
-        const onMove = (move: globalThis.PointerEvent) => {
+        const before = [...selected];
+        follow(event, (move) => {
             const end = toMat(move);
             const area = { x: Math.min(start.x, end.x), y: Math.min(start.y, end.y), width: Math.abs(end.x - start.x), height: Math.abs(end.y - start.y) };
             setMarquee(area);
-            onSelect(draft.piles.flatMap((pile) => pile.cards.filter((card, index) => {
+            onSelect([...before, ...draft.piles.flatMap((pile) => pile.cards.filter((card, index) => {
                 const size = cardSizeOf(library.byId.get(card.cardId));
                 const top = pile.y + index * PileStep;
                 // of a card with others on it, only the strip that shows
                 const height = index < pile.cards.length - 1 ? PileStep : size.height;
                 return pile.x < area.x + area.width && pile.x + size.width > area.x && top < area.y + area.height && top + height > area.y;
-            }).map((card) => card.key)));
-        };
-        const onUp = () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-            window.removeEventListener('pointercancel', onUp);
-            stopMarquee.current = null;
-            setMarquee(null);
-        };
-        stopMarquee.current = onUp;
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-        window.addEventListener('pointercancel', onUp);
+            }).map((card) => card.key))]);
+        }, () => setMarquee(null));
+    };
+
+    /** A press on the bare mat: dragging moves the table, or with Shift selects cards, and a click lets go of the selected ones */
+    const pressMat = (event: PointerEvent) => {
+        if (event.button !== 0 || event.target !== event.currentTarget) {
+            return;
+        }
+        if (event.pointerType !== 'touch') {
+            event.preventDefault();
+            (document.activeElement as HTMLElement | null)?.blur();
+        }
+        if (event.shiftKey) {
+            startMarquee(event);
+        } else {
+            pan(event, () => onSelect([]));
+        }
     };
 
     // ----------------Styles----------------//
     const styles = {
         scroller: {
             position: 'relative',
+            // the cards' layers count among themselves only: with many piles they would rise above menus and dialogs
+            isolation: 'isolate',
             flex: 1,
             minHeight: 0,
             overflow: 'auto',
+            cursor: isPanning ? 'grabbing' : 'grab',
+            ...(isPanning ? { '& *': { cursor: 'grabbing !important' } } : {}),
             overscrollBehavior: 'contain',
             background: `radial-gradient(ellipse at 50% 30%, ${Palette.mat}, ${Palette.matEdge} 85%)`,
             boxShadow: 'inset 0 0 40px rgba(0, 0, 0, 0.45)',
@@ -192,12 +242,20 @@ const CardTable: React.FC<ICardTableProps> = ({
     const targetRect = targetIndex === -1 ? null : rects[targetIndex];
 
     return (
-        <Box ref={scrollerRef} sx={styles.scroller} data-drop="table" data-testid="card-table">
+        <Box
+            ref={scrollerRef}
+            sx={styles.scroller}
+            data-drop="table"
+            data-testid="card-table"
+            onPointerDown={(event) => event.button === MiddleButton && pan(event)}
+            // the browser would start its own scrolling with the wheel button
+            onMouseDown={(event) => event.button === MiddleButton && event.preventDefault()}
+        >
             <Box
                 ref={matRef}
                 sx={styles.mat}
                 style={{ width: extent.width * zoom, height: extent.height * zoom }}
-                onPointerDown={startMarquee}
+                onPointerDown={pressMat}
             >
                 {cards.map(({ card, pile, pileIndex, index }) => {
                     const libraryCard = library.byId.get(card.cardId);
@@ -317,6 +375,9 @@ const CardTable: React.FC<ICardTableProps> = ({
                     <span>
                         Pull every card that looks good, and prune later.<br />
                         Drag cards here, or tap one to pull it.
+                        <Box component="small" sx={{ display: 'none', marginTop: '14px', fontSize: '14px', '@media (hover: hover)': { display: 'block' } }}>
+                            Drag the empty table to look around it, or hold Shift and drag to select cards.
+                        </Box>
                     </span>
                 </Box>
             )}

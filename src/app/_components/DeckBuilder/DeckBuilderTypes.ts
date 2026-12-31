@@ -23,6 +23,12 @@ export enum ResultLayout {
     List = 'list',
 }
 
+/** The places beside the table. The values are their names in a draft, and as drop areas and targets. */
+export enum SideTray {
+    Cut = 'cut',
+    Drawer = 'drawer',
+}
+
 /** How the player has the page set up, kept in their browser */
 export interface IDeckBuilderView {
     mode: PanelMode;
@@ -33,10 +39,14 @@ export interface IDeckBuilderView {
     cardsView: CardsView;
     resultLayout: ResultLayout;
     binderSet: string;
+
+    /** Whether each side tray shows its cards */
+    cutOpen: boolean;
+    drawerOpen: boolean;
 }
 
 /** Where on the page something is dropped. The attribute `data-drop` names it in the page. */
-export type DropArea = 'table' | 'tableRail' | 'cut' | 'leader0' | 'leader1' | 'base' | 'cards';
+export type DropArea = 'table' | 'tableRail' | `${SideTray}` | 'leader0' | 'leader1' | 'base' | 'cards';
 
 export interface IOpenMenu {
     cardId: string;

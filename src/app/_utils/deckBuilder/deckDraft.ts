@@ -29,6 +29,9 @@ export interface IDeckDraft {
     piles: IPile[];
     cut: IDraftCard[];
 
+    /** Cards set aside to swap in later: kept with the deck, but not part of it */
+    drawer: IDraftCard[];
+
     /** Card ids the player marked as a reminder, whether or not they are in the deck */
     highlighted: string[];
 
@@ -43,6 +46,7 @@ export type DropTarget =
   /** Each card by itself in the first open space */
   { type: 'free' } |
   { type: 'cut' } |
+  { type: 'drawer' } |
   { type: 'leader'; index: 0 | 1 } |
   { type: 'base' };
 
@@ -70,6 +74,7 @@ export const createDraft = (name: string): IDeckDraft => ({
     base: null,
     piles: [],
     cut: [],
+    drawer: [],
     highlighted: [],
     arts: {},
 });
@@ -78,7 +83,7 @@ export const createDraftCard = (cardId: string): IDraftCard => ({ key: randomUUI
 
 const present = (cards: (IDraftCard | null)[]): IDraftCard[] => cards.filter((card): card is IDraftCard => card !== null);
 
-/** Every card in the deck: on the table and in the leader and base places, but not the cut ones */
+/** Every card in the deck: on the table and in the leader and base places, but not the cut ones or those in the drawer */
 export const deckCards = (draft: IDeckDraft): IDraftCard[] =>
     [...present([...draft.leaders, draft.base]), ...draft.piles.flatMap((pile) => pile.cards)];
 
@@ -89,7 +94,7 @@ export const mainDeckCards = (draft: IDeckDraft, library: ICardLibrary): ILibrar
     .filter((card): card is ILibraryCard => !!card && card.type !== 'leader' && card.type !== 'base');
 
 export const findDraftCard = (draft: IDeckDraft, key: string): IDraftCard | undefined =>
-    [...deckCards(draft), ...draft.cut].find((card) => card.key === key);
+    [...deckCards(draft), ...draft.cut, ...draft.drawer].find((card) => card.key === key);
 
 /** Whether the deck may take another copy of a card */
 export const hasRoomFor = (draft: IDeckDraft, library: ICardLibrary, cardId: string): boolean =>
@@ -105,6 +110,7 @@ const withoutCards = (draft: IDeckDraft, keys: ReadonlySet<string>): IDeckDraft 
             .map((pile) => ({ ...pile, cards: pile.cards.filter((card) => !keys.has(card.key)) }))
             .filter((pile) => pile.cards.length > 0),
         cut: draft.cut.filter((card) => !keys.has(card.key)),
+        drawer: draft.drawer.filter((card) => !keys.has(card.key)),
     };
 };
 
@@ -138,6 +144,8 @@ export const placeCards = (draft: IDeckDraft, cards: IDraftCard[], target: DropT
     switch (target.type) {
         case 'cut':
             return { ...rest, cut: [...rest.cut, ...cards] };
+        case 'drawer':
+            return { ...rest, drawer: [...rest.drawer, ...cards] };
         case 'free':
             return layOutInOpenSpace(rest, cards, table);
         case 'spot':
@@ -182,12 +190,12 @@ export const defaultTargetFor = (draft: IDeckDraft, card: ILibraryCard): DropTar
     return card.type === 'base' && !draft.base ? { type: 'base' } : { type: 'free' };
 };
 
-/** Takes a card into the deck: back from the cut cards when it is there, else a new copy. Null when the deck has its limit. */
+/** Takes a card into the deck: out of the drawer or the cut cards when it is there, else a new copy. Null when the deck has its limit. */
 export const pullCard = (draft: IDeckDraft, cardId: string, target: DropTarget, table: ITable): { draft: IDeckDraft; key: string } | null => {
     if (!hasRoomFor(draft, table.library, cardId)) {
         return null;
     }
-    const card = draft.cut.find((candidate) => candidate.cardId === cardId) ?? createDraftCard(cardId);
+    const card = [...draft.drawer, ...draft.cut].find((candidate) => candidate.cardId === cardId) ?? createDraftCard(cardId);
     return { draft: placeCards(draft, [card], target, table), key: card.key };
 };
 

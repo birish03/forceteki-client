@@ -12,6 +12,7 @@ export const Palette = {
     highlight: '#FFFE50',
     warning: '#ffb25e',
     cut: '#ff6b61',
+    drawer: '#8fdcb0',
 };
 
 export const smallButton = {

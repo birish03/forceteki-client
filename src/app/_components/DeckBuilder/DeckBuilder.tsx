@@ -22,7 +22,7 @@ import { cardSizeOf, findPileAt, PileStep } from '@/app/_utils/deckBuilder/table
 import { randomUUID } from '@/app/_utils/randomUUID';
 import { CardLibraryProvider } from './CardLibraryContext';
 import { cardFaceStyles, Palette, smallButton } from './deckBuilderStyles';
-import { CardsView, type DragPayload, type DropArea, type IDeckBuilderView, type IOpenMenu, type IPreview, PanelMode, ResultLayout } from './DeckBuilderTypes';
+import { CardsView, type DragPayload, type DropArea, type IDeckBuilderView, type IOpenMenu, type IPreview, PanelMode, ResultLayout, SideTray } from './DeckBuilderTypes';
 import { flyCard } from './flyCard';
 import CardBinder from './_subcomponents/CardBinder';
 import CardFace from './_subcomponents/CardFace';
@@ -30,9 +30,9 @@ import CardMenu from './_subcomponents/CardMenu';
 import CardPreview from './_subcomponents/CardPreview';
 import CardSearch from './_subcomponents/CardSearch';
 import CardTable from './_subcomponents/CardTable';
-import CutTray from './_subcomponents/CutTray';
 import DeckSlots from './_subcomponents/DeckSlots';
 import DeckToolbar from './_subcomponents/DeckToolbar';
+import SideTrays from './_subcomponents/SideTrays';
 
 const DefaultView: IDeckBuilderView = {
     mode: PanelMode.Split,
@@ -41,6 +41,8 @@ const DefaultView: IDeckBuilderView = {
     cardsView: CardsView.Search,
     resultLayout: ResultLayout.Grid,
     binderSet: '',
+    cutOpen: false,
+    drawerOpen: false,
 };
 const NewDeckName = 'New deck';
 const SplitRange = { min: 28, max: 74 };
@@ -235,6 +237,8 @@ const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
                 return only?.type === 'leader' ? { type: 'leader', index: area === 'leader0' ? 0 : 1 } : null;
             case 'base':
                 return only?.type === 'base' ? { type: 'base' } : null;
+            case 'drawer':
+                return { type: 'drawer' };
             case 'cut':
             case 'cards':
                 // a card dropped back on the binder is cut too, so that it isn't lost by a slip of the hand
@@ -485,10 +489,11 @@ const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
             '&:focus-visible': { outline: `2px solid ${Palette.accent}`, outlineOffset: '-3px' },
         },
         cardsTabs: { flex: 'none', display: 'flex', gap: '6px', padding: '10px 12px 0', background: Palette.bar, '& button': { ...smallButton, fontSize: '15px' }, '& .size': { marginLeft: 'auto' } },
+        table: { position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' },
         selection: {
             position: 'absolute',
             left: '50%',
-            bottom: '62px',
+            bottom: '14px',
             transform: 'translateX(-50%)',
             zIndex: 5,
             display: 'flex',
@@ -586,50 +591,58 @@ const DeckBuilderTable: React.FC<{ library: ICardLibrary }> = ({ library }) => {
                         isCompact={isNarrow}
                         onFind={findCardsFor}
                     />
-                    <CardTable
-                        draft={draft}
-                        zoom={view.zoom}
-                        scrollerRef={scrollerRef}
-                        selected={selected}
-                        draggedKeys={draggedKeys}
-                        settledKeys={settled}
-                        dropTarget={drag?.target ?? null}
-                        onPressCard={pressCard}
-                        onPressPile={(event, pile, onTap) => press(event, { payload: { from: 'draft', cards: pile.cards, pileId: pile.id }, onTap, onHold: onTap })}
-                        onSelect={(keys) => setSelected(keys.length > 0 ? new Set(keys) : NoKeys)}
-                        onRenamePile={(pileId, name) => change((current) => (current.piles.find((pile) => pile.id === pileId)?.name === name.trim() ? current : renamePile(current, pileId, name)))}
-                        onOpenMenu={setMenu}
-                        onPreview={setPreview}
-                    />
-                    {selectedCards.length > 0 && !drag && (
-                        <Box sx={styles.selection}>
-                            {selectedCards.length} selected
-                            <button type="button" onClick={() => place(selectedCards, { type: 'cut' })}>Cut</button>
-                            <button type="button" onClick={() => change((current) => toggleHighlight(current, selectedCards.map((card) => card.cardId)))}>Highlight</button>
-                            <button
-                                type="button"
-                                disabled={selectedCards.length < 2}
-                                onClick={() => {
-                                    const first = draft.piles.find((pile) => pile.cards.some((card) => selected.has(card.key)));
-                                    place(draft.piles.flatMap((pile) => pile.cards).filter((card) => selected.has(card.key)), { type: 'spot', x: first?.x ?? 0, y: first?.y ?? 0 });
-                                }}
-                            >
-                                Pile up
-                            </button>
-                            <button type="button" onClick={() => setSelected(NoKeys)}>Done</button>
-                        </Box>
+                    <Box sx={styles.table}>
+                        <CardTable
+                            draft={draft}
+                            zoom={view.zoom}
+                            scrollerRef={scrollerRef}
+                            selected={selected}
+                            draggedKeys={draggedKeys}
+                            settledKeys={settled}
+                            dropTarget={drag?.target ?? null}
+                            onPressCard={pressCard}
+                            onPressPile={(event, pile, onTap) => press(event, { payload: { from: 'draft', cards: pile.cards, pileId: pile.id }, onTap, onHold: onTap })}
+                            onSelect={(keys) => setSelected(keys.length > 0 ? new Set(keys) : NoKeys)}
+                            onRenamePile={(pileId, name) => change((current) => (current.piles.find((pile) => pile.id === pileId)?.name === name.trim() ? current : renamePile(current, pileId, name)))}
+                            onOpenMenu={setMenu}
+                            onPreview={setPreview}
+                        />
+                        {selectedCards.length > 0 && !drag && (
+                            <Box sx={styles.selection}>
+                                {selectedCards.length} selected
+                                <button type="button" onClick={() => place(selectedCards, { type: 'cut' })}>Cut</button>
+                                <button type="button" onClick={() => place(selectedCards, { type: 'drawer' })}>Drawer</button>
+                                <button type="button" onClick={() => change((current) => toggleHighlight(current, selectedCards.map((card) => card.cardId)))}>Highlight</button>
+                                <button
+                                    type="button"
+                                    disabled={selectedCards.length < 2}
+                                    onClick={() => {
+                                        const first = draft.piles.find((pile) => pile.cards.some((card) => selected.has(card.key)));
+                                        place(draft.piles.flatMap((pile) => pile.cards).filter((card) => selected.has(card.key)), { type: 'spot', x: first?.x ?? 0, y: first?.y ?? 0 });
+                                    }}
+                                >
+                                    Pile up
+                                </button>
+                                <button type="button" onClick={() => setSelected(NoKeys)}>Done</button>
+                            </Box>
+                        )}
+                    </Box>
+                    {/* on a phone, empty trays only take up room until there is something to put in them */}
+                    {(!isNarrow || drag || draft.cut.length > 0 || draft.drawer.length > 0) && (
+                        <SideTrays
+                            draft={draft}
+                            draggedKeys={draggedKeys}
+                            open={[...(view.cutOpen ? [SideTray.Cut] : []), ...(view.drawerOpen ? [SideTray.Drawer] : [])]}
+                            onOpenChange={(open) => changeView({ cutOpen: open.includes(SideTray.Cut), drawerOpen: open.includes(SideTray.Drawer) })}
+                            target={isOver('cut') ? SideTray.Cut : isOver('drawer') ? SideTray.Drawer : null}
+                            wanted={!drag ? [] : drag.payload.from === 'draft' ? [SideTray.Cut, SideTray.Drawer] : [SideTray.Drawer]}
+                            isCompact={isNarrow}
+                            onPressCard={pressCard}
+                            onOpenMenu={setMenu}
+                            onPreview={setPreview}
+                            onEmptyCut={() => change((current) => ({ ...current, cut: [] }))}
+                        />
                     )}
-                    {/* on a phone, an empty tray only takes up room until there is something to cut */}
-                    {(!isNarrow || drag || draft.cut.length > 0) && <CutTray
-                        draft={draft}
-                        draggedKeys={draggedKeys}
-                        isTarget={isOver('cut')}
-                        isWanted={drag?.payload.from === 'draft'}
-                        onPressCard={pressCard}
-                        onOpenMenu={setMenu}
-                        onPreview={setPreview}
-                        onEmpty={() => change((current) => ({ ...current, cut: [] }))}
-                    />}
                 </Box>
             )}
 
