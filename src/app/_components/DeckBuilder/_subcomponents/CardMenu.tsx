@@ -67,7 +67,7 @@ const CardMenuContent: React.FC<ICardMenuProps & { menu: IOpenMenu }> = ({
 
     // ----------------Styles----------------//
     const styles = {
-        content: { padding: '14px', display: 'grid', gap: '12px', ...cardFaceStyles },
+        content: { padding: '14px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '12px', ...cardFaceStyles },
         top: { display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: '14px', alignItems: 'start' },
         art: { aspectRatio: isLandscape(card) && !unitSide ? '400 / 287' : '287 / 400' },
         side: {
@@ -80,10 +80,15 @@ const CardMenuContent: React.FC<ICardMenuProps & { menu: IOpenMenu }> = ({
         arts: {
             '& h3': { margin: '0 0 6px', fontSize: '15px', fontWeight: 600 },
             '& p': { margin: 0, color: Palette.muted, fontSize: '14px' },
-            '& div': { display: 'flex', gap: '10px', overflowX: 'auto', padding: '4px' },
+            '& div': {
+                display: 'grid',
+                gridTemplateColumns: `repeat(auto-fill, minmax(${isLandscape(card) ? 134 : 92}px, 1fr))`,
+                alignItems: 'start',
+                gap: '10px',
+                padding: '4px',
+            },
             '& button': {
-                flex: 'none',
-                width: isLandscape(card) ? '134px' : '92px',
+                minWidth: 0,
                 padding: 0,
                 border: 'none',
                 background: 'none',
