@@ -20,6 +20,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     const isPageWithWebsocket = pagesWithWebsocket.includes(path);
     // development only: draws a board from a stored game state, with no socket (BoardPreview/page.tsx)
     const isBoardPreview = path === '/BoardPreview';
+    // fills the page and has its own way home
+    const isDeckBuilder = path === '/DeckBuilder';
 
     return (
         <>
@@ -39,7 +41,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                 <ClientProviders>
                     <NicknameGate>
                         {/* a self-hosted server's pages need none of Karabast's navigation (decks, sign-in, preferences) */}
-                        {!isSelfHosted() && <Navbar />}
+                        {!isSelfHosted() && !isDeckBuilder && <Navbar />}
                         {children}
                     </NicknameGate>
                 </ClientProviders>

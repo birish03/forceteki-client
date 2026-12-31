@@ -90,6 +90,22 @@ In dev, `src/app/api/deck-proxy/route.ts` forwards these requests server-side be
 allowlists only accept `https://karabast.net`. It deliberately re-checks CORS as prod would, so a
 genuinely broken provider still fails locally.
 
+### Deck builder
+
+`/DeckBuilder` (`_components/DeckBuilder/`) builds Twin Suns decks as from real binders: pull cards to a table, sort them
+into piles, cut down to a deck. Its parts:
+
+- **Cards** come from the backend's `GET /api/deck-builder/cards` (`cardLibrary.ts`), with each card's printings, arts and
+  deckbuilding rules. Deck size and copy limits are the server's; don't hardcode them here.
+- **The deck being built** is an `IDeckDraft` (`_utils/deckBuilder/deckDraft.ts`): leaders, base, piles with a place on the
+  table, the cut cards, highlights and chosen arts. Every change is a pure function from draft to draft, and goes through
+  `useDraftHistory`, which gives undo; `DeckBuilder.tsx` saves each to localStorage (`draftStorage.ts`). Highlights and arts are only in the builder: the
+  decklist that is played or copied has neither.
+- **Places on the table** are in units of a card's size at 100% zoom (`tableLayout.ts`), so the size slider moves nothing.
+- **Dragging** is `useCardDrag`, on pointer events: a mouse drags after 5 px, a finger after a short hold, and a quick swipe
+  still scrolls or turns the page. Keep a tap, hold or menu way to do anything a drag does.
+- **Play** hands the decklist to the home page's lobby form through sessionStorage (`draftStorage.ts`).
+
 ### Card images
 
 All card art is on S3 under `cards/{SET}/{locale}/{format}/{size}/`. Build URLs with

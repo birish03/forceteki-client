@@ -129,6 +129,12 @@ const SelfHostedHome: React.FC = () => {
                             Choose
                         </Button>
                     </Box>
+                    <Box sx={styles.nicknameRow}>
+                        <Typography sx={styles.cosmeticsHint}>Your Twin Suns decks</Typography>
+                        <Button variant="outlined" onClick={() => router.push('/DeckBuilder')} data-testid="self-hosted-deck-builder">
+                            Build a deck
+                        </Button>
+                    </Box>
                 </Box>
 
                 <HomePagePlayMode />
