@@ -12,7 +12,7 @@ import { useGame } from '@/app/_contexts/Game.context';
 import { useUser } from '@/app/_contexts/User.context';
 import { useRouter } from 'next/navigation';
 import BugReportDialog from '@/app/_components/_sharedcomponents/Preferences/_subComponents/BugReportDialog';
-import { GamesToWinMode, Bo3SetEndedReason, IBo3SetEndResult, MatchmakingType } from '@/app/_constants/constants';
+import { GamesToWinMode, Bo3SetEndedReason, IBo3SetEndResult, MatchmakingType, QuickUndoAvailableState } from '@/app/_constants/constants';
 import PlayerReportDialog from '@/app/_components/_sharedcomponents/Preferences/_subComponents/PlayerReportDialog';
 import SlowModeSettings, { slowModeOf } from '@/app/_components/Lobby/_subcomponents/SlowModeSettings/SlowModeSettings';
 
@@ -21,6 +21,47 @@ enum PhaseName {
     Regroup = 'regroup',
     Setup = 'setup',
 }
+
+type UndoPhase = PhaseName.Action | PhaseName.Regroup;
+
+/** The part of a player's `availableSnapshots` that Advanced Undo reads. */
+interface IAvailableSnapshots {
+    actionPhaseSnapshots?: number;
+    regroupPhaseSnapshots?: number;
+    phaseSnapshotsAvailable?: Partial<Record<UndoPhase, QuickUndoAvailableState>>;
+}
+
+/**
+ * What an undo to the start of the latest `phase` phase would do now, as the server reports it in
+ * `phaseSnapshotsAvailable`. A server from before that field sends only how many snapshots each phase has, read here as
+ * none or a free undo, as this tab read them before.
+ */
+const phaseUndoState = (availableSnapshots: IAvailableSnapshots | undefined, phase: UndoPhase): QuickUndoAvailableState => {
+    const state = availableSnapshots?.phaseSnapshotsAvailable?.[phase];
+    if (state) {
+        return state;
+    }
+
+    const snapshotCount = phase === PhaseName.Action ? availableSnapshots?.actionPhaseSnapshots : availableSnapshots?.regroupPhaseSnapshots;
+    return snapshotCount === 0 ? QuickUndoAvailableState.NoSnapshotAvailable : QuickUndoAvailableState.FreeUndoAvailable;
+};
+
+/** The server takes an undo that is free or a request to the opponent; in any other state it refuses it. */
+const canSendUndo = (state: QuickUndoAvailableState) =>
+    state === QuickUndoAvailableState.FreeUndoAvailable || state === QuickUndoAvailableState.RequestUndoAvailable;
+
+const phaseUndoDescription = (phase: UndoPhase, state: QuickUndoAvailableState): string => {
+    switch (state) {
+        case QuickUndoAvailableState.RequestUndoAvailable:
+            return `Ask your opponent to revert to the start of the most recent ${phase} phase`;
+        case QuickUndoAvailableState.UndoRequestsBlocked:
+            return 'Your opponent has blocked your undo requests';
+        case QuickUndoAvailableState.WaitingForConfirmation:
+            return 'Waiting for an answer to an undo request';
+        default:
+            return `Revert to the start of the most recent ${phase} phase`;
+    }
+};
 
 function CurrentGameTab() {
     const { sendGameMessage, getOpponent, connectedPlayer, gameState, isSpectator, lobbyState, isAnonymousPlayer } = useGame();
@@ -33,6 +74,10 @@ function CurrentGameTab() {
     const [bugReportOpen, setBugReportOpen] = useState<boolean>(false);
     const [playerReportOpen, setPlayerReportOpen] = useState<boolean>(false);
     const [showSpectateLinkTooltip, setShowSpectateLinkTooltip] = useState<boolean>(false);
+
+    const availableSnapshots: IAvailableSnapshots | undefined = currentPlayer?.availableSnapshots;
+    const actionPhaseUndo = phaseUndoState(availableSnapshots, PhaseName.Action);
+    const regroupPhaseUndo = phaseUndoState(availableSnapshots, PhaseName.Regroup);
 
     const isPrivateLobby = lobbyState?.gameType === MatchmakingType.PrivateLobby;
     const allowSpectators = lobbyState?.settings?.allowSpectators ?? false;
@@ -272,11 +317,11 @@ function CurrentGameTab() {
                             variant={'standard'}
                             text={'Action Phase'}
                             buttonFnc={handleUndoAction}
-                            disabled={currentPlayer['availableSnapshots']?.actionPhaseSnapshots === 0}
+                            disabled={!canSendUndo(actionPhaseUndo)}
                             sx={{ minWidth: '140px' }}
                         />
                         <Typography sx={styles.typeographyStyle}>
-                            Revert to the start of the most recent action phase
+                            {phaseUndoDescription(PhaseName.Action, actionPhaseUndo)}
                         </Typography>
                     </Box>
                     <Box sx={styles.contentContainer}>
@@ -284,11 +329,11 @@ function CurrentGameTab() {
                             variant={'standard'} 
                             text={'Regroup Phase'} 
                             buttonFnc={handleUndoRegroup}
-                            disabled={currentPlayer['availableSnapshots']?.regroupPhaseSnapshots === 0}
+                            disabled={!canSendUndo(regroupPhaseUndo)}
                             sx={{ minWidth: '140px' }}
                         />
                         <Typography sx={styles.typeographyStyle}>
-                            Revert to the start of the most recent regroup phase
+                            {phaseUndoDescription(PhaseName.Regroup, regroupPhaseUndo)}
                         </Typography>
                     </Box>
                 </Box>

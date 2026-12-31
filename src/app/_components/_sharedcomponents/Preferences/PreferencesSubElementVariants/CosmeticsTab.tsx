@@ -9,19 +9,27 @@ import { Accordion, AccordionSummary, AccordionDetails, Typography, Box, FormCon
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useCosmetics } from '@/app/_contexts/CosmeticsContext';
 import { useGameOptional } from '@/app/_contexts/Game.context';
-import { CardArtChoice, DefaultCardArtChoice, ICosmeticsPreferences } from '@/app/_contexts/UserTypes';
+import { CardArtChoice, ICosmeticsPreferences } from '@/app/_contexts/UserTypes';
 import { isSelfHosted } from '@/app/_utils/selfHosted';
 import { loadPreferencesFromLocalStorage } from '@/app/_utils/ServerAndLocalStorageUtils';
 import { LocalCosmeticType } from '@/app/_utils/localCosmetics';
 
 import { ICosmeticEntity } from '../Preferences.types';
 
+/** Stands for a player who has made no choice: the server knows them by its being absent */
+const NoCardArtChoice = 'default';
+
 /** The card art choices, as the player reads them */
-const cardArtOptions: { choice: CardArtChoice, label: string, description: string }[] = [
+const cardArtOptions: { choice: CardArtChoice | typeof NoCardArtChoice, label: string, description: string }[] = [
+    {
+        choice: NoCardArtChoice,
+        label: 'Default',
+        description: 'Each card in its finest art. In Sealed and Draft your cards look as you opened them, with Showcase leaders and Prestige cards to find in the packs.',
+    },
     {
         choice: CardArtChoice.BestAvailable,
         label: 'Best available',
-        description: 'Each card in its finest art: a leader\'s Showcase, another card\'s Prestige, or else its Hyperspace art.',
+        description: 'Each card in its finest art, in Sealed and Draft too: a leader\'s Showcase, another card\'s Prestige, or else its Hyperspace art.',
     },
     {
         choice: CardArtChoice.Random,
@@ -31,7 +39,7 @@ const cardArtOptions: { choice: CardArtChoice, label: string, description: strin
     {
         choice: CardArtChoice.Standard,
         label: 'Standard',
-        description: 'Every card in its standard art.',
+        description: 'Every card in its standard art, except the Showcase and Prestige cards you open in Sealed and Draft.',
     },
 ];
 
@@ -47,7 +55,7 @@ function CosmeticsTab() {
     const usesOwnBackground = ownImagesAllowed && !!localCosmetics.background?.inUse;
     const [selectedCardback, setSelectedCardback] = useState<string|null>(null);
     const [selectedBackground, setSelectedBackground] = useState<string|null>(null);
-    const [selectedCardArt, setSelectedCardArt] = useState<CardArtChoice>(DefaultCardArtChoice);
+    const [selectedCardArt, setSelectedCardArt] = useState<CardArtChoice | undefined>(undefined);
     // const [selectedPlaymat, setSelectedPlaymat] = useState<string|null>(null);
     // const [disablePlaymats, setDisablePlaymats] = useState<boolean>(false);
     const [expandedAccordion, setExpandedAccordion] = useState<string>('cardbacks'); // Default to cardbacks expanded
@@ -58,7 +66,7 @@ function CosmeticsTab() {
         if (cosmetics) {
             setSelectedCardback(cosmetics.cardback ?? 'Default');
             setSelectedBackground(cosmetics.background ?? 'Default');
-            setSelectedCardArt(cosmetics.cardArt ?? DefaultCardArtChoice);
+            setSelectedCardArt(cosmetics.cardArt);
 
             /* setSelectedPlaymat(cosmetics.playmat ?? 'none');
             setDisablePlaymats(cosmetics.disablePlaymats ?? false);*/
@@ -110,8 +118,8 @@ function CosmeticsTab() {
         }
     }
 
-    // a card's art is picked when its deck is loaded, so a new choice is for the next game
-    const onCardArtChange = async (choice: CardArtChoice) => {
+    // a card's art is picked when its deck is loaded, so a new choice is for the next game. None: back to the default
+    const onCardArtChange = async (choice?: CardArtChoice) => {
         try {
             const { updatedPreferences } = await savePreferencesGeneric(user, {
                 cosmetics: {
@@ -447,8 +455,8 @@ function CosmeticsTab() {
                             </Typography>
                             <RadioGroup
                                 aria-label="Card art"
-                                value={selectedCardArt}
-                                onChange={(event) => onCardArtChange(event.target.value as CardArtChoice)}
+                                value={selectedCardArt ?? NoCardArtChoice}
+                                onChange={(event) => onCardArtChange(Object.values(CardArtChoice).find((choice) => choice === event.target.value))}
                             >
                                 {cardArtOptions.map(({ choice, label, description }) => (
                                     <FormControlLabel

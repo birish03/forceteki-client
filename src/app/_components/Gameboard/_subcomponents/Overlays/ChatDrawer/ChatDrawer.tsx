@@ -40,6 +40,7 @@ import { getMuteDisplayText } from '@/app/_utils/ModerationUtils';
 import { LobbyConfirmationPopupModule } from '@/app/_components/Lobby/_subcomponents/LobbyConfirmationPopup/LobbyConfirmationPopup';
 import PlayerReportDialog from '@/app/_components/_sharedcomponents/Preferences/_subComponents/PlayerReportDialog';
 import { Theme } from '@mui/material/styles';
+import { pathAfterGame } from '@/app/_utils/limited';
 import { randomUUID } from '@/app/_utils/randomUUID';
 
 /** 2v2 Twin Suns: who a player's chat message goes to */
@@ -495,7 +496,7 @@ const ChatDrawer: React.FC<IChatDrawerProps> = ({ sidebarOpen, toggleSidebar, pr
             router.push('/');
         } else if (gameIsEnded()) {
             sendMessage('manualDisconnect');
-            router.push('/');
+            router.push(pathAfterGame(lobbyState));
         } else {
             openPopup('leaveGame', {
                 uuid: randomUUID(),

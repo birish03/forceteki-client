@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { StatsSource } from '@/app/_components/_sharedcomponents/Preferences/Preferences.types';
 import { Bo3SetEndedReason, GamesToWinMode, IBo3SetEndResult, MatchmakingType, RematchMode, SwuGameFormat } from '@/app/_constants/constants';
 import { useServerSettings } from '@/app/_contexts/ServerSettings.context';
+import { isLimitedLobby, LimitedPath } from '@/app/_utils/limited';
 
 interface IProps {
     handleOpenBugReport: () => void;
@@ -86,10 +87,16 @@ function EndGameOptions({ handleOpenBugReport, handleOpenPersonReport, gameType 
 
     // ------------------------ Button Handlers ------------------------//
 
-    const handleReturnHome = () => {
+    const leaveTo = (path: string) => {
         sendMessage('manualDisconnect');
-        router.push('/');
+        router.push(path);
     };
+    const handleReturnHome = () => leaveTo('/');
+
+    // A Sealed or Draft game: the player's cards and deck are still at their table. In one started from there, both play
+    // on with the same decks or go back, so there is no lobby to return to
+    const isLimited = !isSpectator && isLimitedLobby(lobbyState);
+    const isLimitedMatch = isLimited && !!lobbyState?.isLimitedMatch;
 
     // Click handler for the Concede Bo3 Set button.
     const handleConcedeBo3 = () => {
@@ -313,6 +320,15 @@ function EndGameOptions({ handleOpenBugReport, handleOpenPersonReport, gameType 
                     </Box>
                 )}
 
+                {isLimited && (!isBo3Mode || isBo3SetComplete) && (
+                    <Box sx={styles.contentContainer}>
+                        <PreferenceButton variant={'standard'} text={'Back to my deck'} buttonFnc={() => leaveTo(LimitedPath)} sx={{ minWidth: '140px' }} />
+                        <Typography sx={styles.typeographyStyle}>
+                            Change your Sealed or Draft deck, and play again.
+                        </Typography>
+                    </Box>
+                )}
+
                 {/* Concede Bo3 Set - Bo3 mid-set only (non-spectator) */}
                 {isBo3Mode && !isBo3SetComplete && !isSpectator ? (
                     <Box sx={styles.contentContainer}>
@@ -458,7 +474,7 @@ function EndGameOptions({ handleOpenBugReport, handleOpenPersonReport, gameType 
                         )}
 
                         {/* Regular Rematch */}
-                        <Box sx={styles.contentContainer}>
+                        {!isLimitedMatch && <Box sx={styles.contentContainer}>
                             <PreferenceButton
                                 variant={'standard'}
                                 text={regularButtonText}
@@ -472,10 +488,10 @@ function EndGameOptions({ handleOpenBugReport, handleOpenPersonReport, gameType 
                                         : 'Confirm you wish to rematch with your opponent.'
                                     : 'Return to lobby to start a new game with the same opponent.'}
                             </Typography>
-                        </Box>
+                        </Box>}
 
                         {/* Convert to Best of 3 (not Twin Suns, which is always a single game) */}
-                        {gameState?.format !== SwuGameFormat.TwinSuns && <Box sx={styles.contentContainer}>
+                        {gameState?.format !== SwuGameFormat.TwinSuns && !isLimitedMatch && <Box sx={styles.contentContainer}>
                             <PreferenceButton
                                 variant={'standard'}
                                 text={convertToBo3ButtonText}
