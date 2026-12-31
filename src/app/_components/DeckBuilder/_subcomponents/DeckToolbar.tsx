@@ -52,7 +52,7 @@ const saveStates: Record<SaveState, { text: string; icon: React.ReactNode }> = {
     [SaveState.InBrowser]: { text: 'Kept in this browser only.', icon: <CloudOffIcon /> },
     [SaveState.Saving]: { text: 'Saving to your profile…', icon: <CloudSyncIcon /> },
     [SaveState.Saved]: { text: 'Saved to your profile.', icon: <CloudDoneIcon /> },
-    [SaveState.Waiting]: { text: 'Kept in this browser until the server can be reached.', icon: <CloudOffIcon /> },
+    [SaveState.Waiting]: { text: 'Not in your profile yet, but kept in this browser.', icon: <CloudOffIcon /> },
 };
 
 const tidyNames: [TidyBy, string][] = [

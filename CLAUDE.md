@@ -98,13 +98,23 @@ into piles, cut down to a deck. Its parts:
 - **Cards** come from the backend's `GET /api/deck-builder/cards` (`cardLibrary.ts`), with each card's printings, arts and
   deckbuilding rules. Deck size and copy limits are the server's; don't hardcode them here.
 - **The deck being built** is an `IDeckDraft` (`_utils/deckBuilder/deckDraft.ts`): leaders, base, piles with a place on the
-  table, the cut cards, highlights and chosen arts. Every change is a pure function from draft to draft, and goes through
-  `useDraftHistory`, which gives undo; `DeckBuilder.tsx` saves each to localStorage (`draftStorage.ts`). Highlights and arts are only in the builder: the
-  decklist that is played or copied has neither.
+  table, the cut cards, the drawer (cards kept beside the deck), highlights and chosen arts. Every change is a pure function
+  from draft to draft, and goes through `useDraftHistory`, which gives undo. Cuts, drawer, highlights and arts are only in
+  the builder: the decklist that is played or copied has none of them.
+- **Saving** is `useDraftSaving`: each change goes to localStorage at once (`draftStorage.ts`), with the decklist and whether
+  it is ready, so that lists and the lobby need no card library. With a profile open it is uploaded a moment later.
+- **Profiles** (`_utils/profiles/`, `_components/Profile/`) are the self-hosted server's: a name and a picture lock, only for
+  decks. `deckSync.ts` keeps this browser's decks and the profile's the same. It compares the version each copy came from,
+  and keeps both when a deck was changed on two devices. Delete a deck with its `deleteDeck`, not `draftStorage`'s
+  `deleteDraft`, or it comes back with the next sync.
 - **Places on the table** are in units of a card's size at 100% zoom (`tableLayout.ts`), so the size slider moves nothing.
 - **Dragging** is `useCardDrag`, on pointer events: a mouse drags after 5 px, a finger after a short hold, and a quick swipe
-  still scrolls or turns the page. Keep a tap, hold or menu way to do anything a drag does.
-- **Play** hands the decklist to the home page's lobby form through sessionStorage (`draftStorage.ts`).
+  still scrolls or turns the page. Dragging the bare mat, or the wheel button anywhere, moves the table; Shift selects.
+  Keep a tap, hold or menu way to do anything a drag does.
+- **Play** chooses the deck in the lobby forms' saved deck list, where every finished deck is (`playableDecks.ts`).
+
+The self-hosted home page (`_components/SelfHostedHome/`) shows the same decks. Its news is `_constants/whatsNew.ts`: add an
+entry there with anything players will notice.
 
 ### Card images
 

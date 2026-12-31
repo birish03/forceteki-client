@@ -4,6 +4,7 @@ import { useOpenProfile } from '@/app/_hooks/useOpenProfile';
 import type { ICardLibrary } from '@/app/_utils/deckBuilder/cardLibrary';
 import { hasChangesToUpload, type ISyncResult, onDeckChange, syncDecksAsync, uploadChangesAsync } from '@/app/_utils/deckBuilder/deckSync';
 import { loadBuilderDeck, readDraft, saveDraft } from '@/app/_utils/deckBuilder/draftStorage';
+import { ProfileError } from '@/app/_utils/profiles/profileApi';
 
 /** Where the player's changes are by now */
 export enum SaveState {
@@ -34,7 +35,7 @@ export const describeKeptBoth = (names: string[]): string =>
 export const useDraftSaving = (library: ICardLibrary, history: ReturnType<typeof useDraftHistory>, onMessage: (message: string) => void): SaveState => {
     const { draft, getDraft, open, adapt, canUndo, canRedo } = history;
     const profile = useOpenProfile();
-    const [state, setState] = useState(profile ? SaveState.Saved : SaveState.InBrowser);
+    const [state, setState] = useState(SaveState.Saved);
 
     /** Decks with changes that haven't been uploaded: more than one when the player goes from deck to deck */
     const pending = useRef(new Set<string>());
@@ -51,6 +52,10 @@ export const useDraftSaving = (library: ICardLibrary, history: ReturnType<typeof
         } catch (error) {
             console.error('Could not save to the profile yet', error);
             setState(SaveState.Waiting);
+            if (error instanceof ProfileError && error.status < 500) {
+                // the server answered, and waiting won't change what it said
+                onMessage(error.message);
+            }
         }
     }, [onMessage]);
 
@@ -81,7 +86,6 @@ export const useDraftSaving = (library: ICardLibrary, history: ReturnType<typeof
 
     useEffect(() => {
         if (!profile) {
-            setState(SaveState.InBrowser);
             return;
         }
         const sync = () => void run(async () => [await syncDecksAsync()]);
@@ -133,5 +137,5 @@ export const useDraftSaving = (library: ICardLibrary, history: ReturnType<typeof
         };
     }, [library, getDraft, open, adapt, onMessage]);
 
-    return state;
+    return profile ? state : SaveState.InBrowser;
 };
