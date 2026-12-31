@@ -8,6 +8,7 @@ import {
     checkSwuStatsLinkStatus,
     ISwuStatsDeckItem 
 } from '@/app/_utils/ServerAndLocalStorageUtils';
+import { clearDeckToPlay, getDeckToPlay } from '@/app/_utils/deckBuilder/draftStorage';
 import { useUser } from '@/app/_contexts/User.context';
 import { useErrorScreen } from '@/app/_contexts/ErrorScreen.context';
 import { useSession } from 'next-auth/react';
@@ -52,9 +53,12 @@ export const useDeckManagement = (): IDeckManagementState => {
     const { data: session } = useSession();
     const { showErrorScreen } = useErrorScreen();
     
+    // a deck sent here with the deck builder's Play button, filled in as a new deck this once
+    const [deckToPlay] = useState(getDeckToPlay);
+
     // Deck Preferences State
     const [showSavedDecks, setShowSavedDecks] = useState<boolean>(() => {
-        return localStorage.getItem('useSavedDecks') === 'true';
+        return localStorage.getItem('useSavedDecks') === 'true' && deckToPlay === null;
     });
 
     const [favoriteDeck, setFavoriteDeck] = useState<string>(() => {
@@ -101,7 +105,8 @@ export const useDeckManagement = (): IDeckManagementState => {
         return (stored as GamesToWinMode) || DefaultFormat.gamesToWinMode;
     });
 
-    const [deckLink, setDeckLink] = useState<string>('');
+    const [deckLink, setDeckLink] = useState<string>(deckToPlay ?? '');
+    useEffect(clearDeckToPlay, []);
     const [saveDeck, setSaveDeck] = useState<boolean>(false);
     const [savedDecks, setSavedDecks] = useState<StoredDeck[]>([]);
     const [isLoadingSavedDecks, setIsLoadingSavedDecks] = useState<boolean>(true);
@@ -282,7 +287,7 @@ export const useDeckManagement = (): IDeckManagementState => {
             setFavoriteDeck(selectDeck);
         }
 
-        if (localStorage.getItem('useSavedDecks') == null) {
+        if (localStorage.getItem('useSavedDecks') == null && deckToPlay === null) {
             setShowSavedDecks(true);
         }
     }, [favoriteDeck]);
