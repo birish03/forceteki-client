@@ -13,6 +13,12 @@ export interface IWhatsNewEntry {
 export const whatsNew: IWhatsNewEntry[] = [
     {
         date: '2026-12-31',
+        title: 'Search like on SWUDB',
+        text: 'The deck builder now takes searches such as c:red cost<=3 or kw:sentinel t:unit. Press the question mark beside the search box for the rest.',
+        link: { href: '/DeckBuilder', label: 'Try it' },
+    },
+    {
+        date: '2026-12-31',
         title: '300 cards fixed',
         text: 'Every card was checked for games of three and four. When Cad Bane has an opponent choose one of their units, for example, they now see only their own.',
     },

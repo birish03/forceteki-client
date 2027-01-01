@@ -4,6 +4,16 @@ import { CardImageLocale, s3CardImageURL } from '@/app/_utils/s3Utils';
 export interface IPrinting {
     set: string;
     number: number;
+
+    /** C, U, R, L or S. Missing where the server doesn't know it, such as in a preview. */
+    rarity?: string;
+}
+
+/** The formats a card's `legalIn` can have */
+export enum LibraryFormat {
+    Premier = 'premier',
+    Eternal = 'eternal',
+    TwinSuns = 'twinSuns',
 }
 
 /** One of a card's alternate arts, whose images are on the client's own site */
@@ -28,10 +38,19 @@ export interface ILibraryCard {
     cost?: number;
     power?: number;
     hp?: number;
+
+    /** What the card adds as an upgrade: an upgrade's own numbers, or a Pilot's other ones */
+    upgradePower?: number;
+    upgradeHp?: number;
     unique: boolean;
+
+    /** The other side of a leader that flips, where it differs */
+    backSideTitle?: string;
+    backSideAspects?: string[];
     text: string;
     setId: IPrinting;
     setCodes: IPrinting[];
+    legalIn: LibraryFormat[];
     arts: ICardAltArt[];
     maxCopies?: number;
     deckSizeModifier?: number;
@@ -62,6 +81,15 @@ export interface ILibrarySet {
     slots: IBinderSlot[];
 }
 
+/** What a search looks through on a card, folded with {@link foldText} */
+export interface ICardSearchText {
+    name: string;
+
+    /** Without reminder text */
+    ability: string;
+    everything: string;
+}
+
 export interface ICardLibrary extends Omit<ILibraryCardList, 'sets'> {
     sets: ILibrarySet[];
     byId: Map<string, ILibraryCard>;
@@ -69,8 +97,8 @@ export interface ICardLibrary extends Omit<ILibraryCardList, 'sets'> {
     /** By {@link printingCode}: every printing of a card, so a decklist may name any of them */
     byPrinting: Map<string, ILibraryCard>;
 
-    /** Each card's searchable text, folded with {@link foldText} */
-    searchText: Map<string, string>;
+    /** By card id */
+    searchText: Map<string, ICardSearchText>;
 }
 
 /** A set this list lacks goes by its code */
@@ -100,6 +128,17 @@ export const foldText = (text: string): string => text
     .replace(/[“”]/g, '"')
     .toLowerCase();
 
+/** Without the explanations in parentheses, which name keywords that the card has nothing to do with */
+export const withoutReminders = (text: string): string => text.replace(/\([^)]*\)/g, '');
+
+const searchTextOf = (card: ILibraryCard): ICardSearchText => {
+    const fold = (text: string) => foldText(text).replace(/\s+/g, ' ').trim();
+    const name = fold([card.title, card.subtitle, card.backSideTitle].filter(Boolean).join(' '));
+    const ability = fold(withoutReminders(card.text));
+    const rest = [card.type, card.arena, ...card.traits, ...card.keywords].filter(Boolean).join(' ');
+    return { name, ability, everything: [name, fold(rest), fold(card.text), fold(card.setCodes.map(printingCode).join(' '))].join('\n') };
+};
+
 export const buildCardLibrary = (list: ILibraryCardList): ICardLibrary => {
     const byPrinting = new Map<string, ILibraryCard>();
     for (const card of list.cards) {
@@ -122,12 +161,7 @@ export const buildCardLibrary = (list: ILibraryCardList): ICardLibrary => {
         sets,
         byId: new Map(list.cards.map((card) => [card.id, card])),
         byPrinting,
-        searchText: new Map(list.cards.map((card) => [
-            card.id,
-            foldText([card.title, card.subtitle, card.type, card.arena, ...card.traits, ...card.keywords, card.text, ...card.setCodes.map(printingCode)]
-                .filter(Boolean)
-                .join(' ')),
-        ])),
+        searchText: new Map(list.cards.map((card) => [card.id, searchTextOf(card)])),
     };
 };
 

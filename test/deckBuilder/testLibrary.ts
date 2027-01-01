@@ -1,4 +1,4 @@
-import { buildCardLibrary, type ICardLibrary, type ILibraryCard } from '@/app/_utils/deckBuilder/cardLibrary';
+import { buildCardLibrary, type ICardLibrary, type ILibraryCard, LibraryFormat } from '@/app/_utils/deckBuilder/cardLibrary';
 
 /** A card with what a test says about it, numbered in a small made-up set */
 const card = (number: number, fields: Partial<ILibraryCard> & Pick<ILibraryCard, 'title'>): ILibraryCard => ({
@@ -11,6 +11,7 @@ const card = (number: number, fields: Partial<ILibraryCard> & Pick<ILibraryCard,
     text: '',
     setId: { set: 'SOR', number },
     setCodes: [{ set: 'SOR', number }],
+    legalIn: [LibraryFormat.Eternal, LibraryFormat.TwinSuns],
     arts: [],
     ...fields,
 });

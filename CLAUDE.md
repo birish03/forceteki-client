@@ -97,6 +97,11 @@ into piles, cut down to a deck. Its parts:
 
 - **Cards** come from the backend's `GET /api/deck-builder/cards` (`cardLibrary.ts`), with each card's printings, arts and
   deckbuilding rules. Deck size and copy limits are the server's; don't hardcode them here.
+- **The search box** takes SWUDB's search syntax (https://swudb.com/syntax), read by `parseCardQuery` (`cardQuery.ts`). Aim for
+  the same cards SWUDB finds: compare the counts when changing it. Differences on purpose: plain words look at the whole card
+  rather than its name (`name:` is ours), parentheses may be nested, `hp<power` never compares a Pilot's unit HP with its
+  bonus, and a card that only gives a keyword to others isn't found by `kw:`. A word that can't be used is left out with a
+  notice. Keep `SearchHelp.tsx` up to date with it.
 - **The deck being built** is an `IDeckDraft` (`_utils/deckBuilder/deckDraft.ts`): leaders, base, piles with a place on the
   table, the cut cards, the drawer (cards kept beside the deck), highlights and chosen arts. Every change is a pure function
   from draft to draft, and goes through `useDraftHistory`, which gives undo. Cuts, drawer, highlights and arts are only in

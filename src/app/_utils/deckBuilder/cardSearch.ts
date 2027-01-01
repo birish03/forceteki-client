@@ -1,4 +1,5 @@
-import { cardName, foldText, type ICardLibrary, type ILibraryCard, printingCode } from './cardLibrary';
+import { cardName, type ICardLibrary, type ILibraryCard, printingCode } from './cardLibrary';
+import type { ICardQuery } from './cardQuery';
 import { AlignmentAspects, ColourAspects } from './deckDraft';
 import { uncoveredAspects } from './deckRules';
 
@@ -10,6 +11,8 @@ export enum CardSort {
 }
 
 export interface ICardFilters {
+
+    /** What is in the search box, for `parseCardQuery` */
     text: string;
 
     /** Cards with any of these; `none` for cards with no aspect */
@@ -65,12 +68,10 @@ const compareBy: Record<CardSort, (a: ILibraryCard, b: ILibraryCard, library: IC
     [CardSort.Power]: (a, b) => (b.power ?? -1) - (a.power ?? -1),
 };
 
-/** Every word typed has to be somewhere on the card. Cards with it in their name come first. */
-export const searchCards = (library: ICardLibrary, filters: ICardFilters, context: ISearchContext): ILibraryCard[] => {
-    const typed = foldText(filters.text).trim();
-    const words = typed.split(/\s+/).filter(Boolean);
+/** The cards that match both the search box and the filters. Those with the typed words in their name come first. */
+export const searchCards = (library: ICardLibrary, query: ICardQuery, filters: ICardFilters, context: ISearchContext): ILibraryCard[] => {
     const found = library.cards.filter((card) =>
-        words.every((word) => library.searchText.get(card.id)?.includes(word)) &&
+        query.matches(card) &&
         (filters.aspects.length === 0 || filters.aspects.some((aspect) => (aspect === 'none' ? card.aspects.length === 0 : card.aspects.includes(aspect)))) &&
         (filters.types.length === 0 || filters.types.includes(card.type)) &&
         (filters.costs.length === 0 || (card.cost !== undefined && filters.costs.includes(Math.min(8, card.cost)))) &&
@@ -82,7 +83,7 @@ export const searchCards = (library: ICardLibrary, filters: ICardFilters, contex
         (!filters.hidePulled || !context.pulled.has(card.id))
     );
 
-    const inName = new Set(typed ? found.filter((card) => foldText(cardName(card)).includes(typed)) : []);
+    const inName = new Set(query.plainText ? found.filter((card) => library.searchText.get(card.id)!.name.includes(query.plainText)) : []);
     return found.sort((a, b) =>
         Number(inName.has(b)) - Number(inName.has(a)) ||
         compareBy[filters.sort](a, b, library) ||

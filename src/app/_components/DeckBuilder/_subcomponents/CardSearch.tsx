@@ -4,7 +4,9 @@ import GridViewIcon from '@mui/icons-material/GridView';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import TuneIcon from '@mui/icons-material/Tune';
 import CheckIcon from '@mui/icons-material/Check';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import { cardName, type ILibraryCard, isLandscape, printingCode } from '@/app/_utils/deckBuilder/cardLibrary';
+import { parseCardQuery } from '@/app/_utils/deckBuilder/cardQuery';
 import { CardSort, type ICardFilters, type ISearchContext, NoFilters, searchCards } from '@/app/_utils/deckBuilder/cardSearch';
 import { AlignmentAspects, capitalize, ColourAspects } from '@/app/_utils/deckBuilder/deckDraft';
 import { useCardLibrary } from '../CardLibraryContext';
@@ -12,6 +14,7 @@ import { cardFaceStyles, draggableStyles, Palette, smallButton } from '../deckBu
 import { type ILibraryCardActions, ResultLayout } from '../DeckBuilderTypes';
 import AspectIcons, { AspectIcon } from './AspectIcons';
 import CardFace from './CardFace';
+import SearchHelp from './SearchHelp';
 
 interface ICardSearchProps extends ILibraryCardActions {
     filters: ICardFilters;
@@ -24,6 +27,9 @@ interface ICardSearchProps extends ILibraryCardActions {
 
 /** How many cards are drawn at first, and added each time the end comes in sight */
 const CardsPerStep = 60;
+
+/** How long after the last letter a notice shows: most are about a word that isn't finished */
+const NoticeDelayMs = 700;
 
 const typeNames = { unit: 'Units', event: 'Events', upgrade: 'Upgrades', leader: 'Leaders', base: 'Bases' };
 const sortNames = { [CardSort.Cost]: 'Cost', [CardSort.Name]: 'Name', [CardSort.Number]: 'Set and number', [CardSort.Power]: 'Power' };
@@ -46,7 +52,11 @@ const CardSearch: React.FC<ICardSearchProps> = ({ filters, onFiltersChange, cont
     const [shown, setShown] = useState(CardsPerStep);
     const [showMore, setShowMore] = useState(false);
 
-    const cards = useMemo(() => searchCards(library, filters, context), [library, filters, context]);
+    const [showHelp, setShowHelp] = useState(false);
+    const [notices, setNotices] = useState<string[]>([]);
+
+    const query = useMemo(() => parseCardQuery(filters.text, library), [library, filters.text]);
+    const cards = useMemo(() => searchCards(library, query, filters, context), [library, query, filters, context]);
     const keywords = useMemo(() => [...new Set(library.cards.flatMap((card) => card.keywords))].sort(), [library]);
     const traits = useMemo(() => [...new Set(library.cards.flatMap((card) => card.traits))].sort(), [library]);
 
@@ -55,6 +65,15 @@ const CardSearch: React.FC<ICardSearchProps> = ({ filters, onFiltersChange, cont
         setShown(CardsPerStep);
         scrollerRef.current?.scrollTo(0, 0);
     }, [filters]);
+
+    useEffect(() => {
+        if (query.notices.length === 0) {
+            setNotices([]);
+            return;
+        }
+        const timer = setTimeout(() => setNotices(query.notices), NoticeDelayMs);
+        return () => clearTimeout(timer);
+    }, [query]);
 
     useEffect(() => {
         if (!endRef.current || typeof IntersectionObserver === 'undefined') {
@@ -104,6 +123,7 @@ const CardSearch: React.FC<ICardSearchProps> = ({ filters, onFiltersChange, cont
             '& .MuiOutlinedInput-notchedOutline': { border: 'none' },
             '& .MuiSvgIcon-root': { color: 'inherit' },
         },
+        notices: { flexBasis: '100%', color: Palette.warning, fontSize: '14px', lineHeight: 1.35, overflowWrap: 'anywhere', '& p': { margin: 0 } },
         count: { color: Palette.muted, fontSize: '14px', marginLeft: 'auto', whiteSpace: 'nowrap' },
         results: {
             flex: 1,
@@ -183,10 +203,17 @@ const CardSearch: React.FC<ICardSearchProps> = ({ filters, onFiltersChange, cont
                 <input
                     type="search"
                     aria-label="Search cards"
-                    placeholder="Search names, traits, card text"
+                    placeholder="Search, or try c:red cost<=3"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={filters.text}
                     onChange={(event) => set({ text: event.target.value })}
                 />
+                <span className="icons">
+                    <button type="button" aria-label="How to search" title="How to search" onClick={() => setShowHelp(true)}><HelpOutlineIcon /></button>
+                </span>
                 <button type="button" aria-pressed={showMore} onClick={() => setShowMore(!showMore)}>
                     <TuneIcon /> Filters{hiddenFilters > 0 && ` (${hiddenFilters})`}
                 </button>
@@ -194,6 +221,7 @@ const CardSearch: React.FC<ICardSearchProps> = ({ filters, onFiltersChange, cont
                     <button type="button" aria-label="Show as images" aria-pressed={layout === ResultLayout.Grid} onClick={() => onLayoutChange(ResultLayout.Grid)}><GridViewIcon /></button>
                     <button type="button" aria-label="Show as a list" aria-pressed={layout === ResultLayout.List} onClick={() => onLayoutChange(ResultLayout.List)}><ViewListIcon /></button>
                 </span>
+                {notices.length > 0 && <Box sx={styles.notices} role="status">{notices.map((notice) => <p key={notice}>{notice}</p>)}</Box>}
                 <span className="icons" style={{ flexBasis: '100%', height: 0 }} />
                 <span className="icons">
                     {[...ColourAspects, ...AlignmentAspects].map((aspect) => (
@@ -240,6 +268,15 @@ const CardSearch: React.FC<ICardSearchProps> = ({ filters, onFiltersChange, cont
                 {hasFilters && <button type="button" onClick={() => onFiltersChange({ ...NoFilters, sort: filters.sort })}>Clear</button>}
                 <Box component="span" sx={styles.count} aria-live="polite">{cards.length.toLocaleString()} {cards.length === 1 ? 'card' : 'cards'}</Box>
             </Box>
+
+            <SearchHelp
+                isOpen={showHelp}
+                onClose={() => setShowHelp(false)}
+                onTry={(text) => {
+                    set({ text });
+                    setShowHelp(false);
+                }}
+            />
 
             <Box ref={scrollerRef} sx={styles.results} data-testid="card-results">
                 <div className={layout}>

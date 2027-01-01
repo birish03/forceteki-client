@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { validateDeckJSON } from '@/app/_utils/checkJson';
 import { libraryCardImageURL } from '@/app/_utils/deckBuilder/cardLibrary';
+import { parseCardQuery } from '@/app/_utils/deckBuilder/cardQuery';
 import { NoFilters, searchCards } from '@/app/_utils/deckBuilder/cardSearch';
 import { createDraft, deckCards, defaultTargetFor, type IDeckDraft, pullCard } from '@/app/_utils/deckBuilder/deckDraft';
 import { fromDecklist, toDecklist } from '@/app/_utils/deckBuilder/decklist';
@@ -38,7 +39,8 @@ describe('Checking a deck', () => {
 
 describe('Searching the cards', () => {
     const context = { provided: ['vigilance', 'heroism', 'command', 'heroism', 'vigilance'], highlighted: new Set(['event']), pulled: new Set(['chirrut']) };
-    const search = (filters: Partial<typeof NoFilters>) => searchCards(library, { ...NoFilters, ...filters }, context).map((card) => card.id);
+    const search = (filters: Partial<typeof NoFilters>) =>
+        searchCards(library, parseCardQuery(filters.text ?? '', library), { ...NoFilters, ...filters }, context).map((card) => card.id);
 
     it('finds a card without its accents, by its text, or by its number', () => {
         expect(search({ text: 'chirrut imwe' })).toEqual(['chirrut']);
